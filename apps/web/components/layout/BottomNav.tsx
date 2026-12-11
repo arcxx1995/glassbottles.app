@@ -2,7 +2,7 @@
 
 import { usePathname } from 'next/navigation'
 import { AnimatePresence, motion } from 'motion/react'
-import { Anchor, LampCeiling, Milk } from 'lucide-react'
+import { Anchor, LampCeiling, Milk, Sailboat } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useAppSelector } from '@/store'
 import { selectUser } from '@/store/authSlice'
@@ -32,7 +32,12 @@ export default function BottomNav() {
     { href: '/sea', label: 'Sea', Icon: Anchor, badge: 0 },
     { href: '/shelf', label: 'Shelf', Icon: Milk, badge: unreadCount },
     // Shown to everyone on v2 builds: non-members find a peek and the plans.
-    ...(KEEPER_ON ? [{ href: '/cabin' as const, label: 'Cabin', Icon: LampCeiling, badge: 0 }] : []),
+    ...(KEEPER_ON
+      ? [
+          { href: '/gatherings' as const, label: 'Gather', Icon: Sailboat, badge: 0 },
+          { href: '/cabin' as const, label: 'Cabin', Icon: LampCeiling, badge: 0 },
+        ]
+      : []),
   ] as const
 
   return (

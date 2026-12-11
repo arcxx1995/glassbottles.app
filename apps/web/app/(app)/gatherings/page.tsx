@@ -1,0 +1,187 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { PageTitle } from '@/components/layout/AppShell'
+import { Button } from '@/components/ui/Button'
+import { Tabs } from '@/components/ui/Tabs'
+import Switch from '@/components/ui/Switch'
+import KeeperPlans from '@/components/keeper/KeeperPlans'
+import { clockTime, mmss, useServerClock } from '@/components/gatherings/useServerClock'
+import { enablePush, getPushState } from '@/lib/push'
+import {
+  useGetGatheringsQuery,
+  useJoinNextShiftMutation,
+  useJoinRoomMutation,
+  useSetWakeMeMutation,
+  useStartShiftNowMutation,
+} from '@/store/api/bottleApi'
+
+// Gatherings (v3, migration 068). For now one kind: the Quiet Shift. Shifts
+// start every hour on the hour; a member can also start one now, which wakes
+// members who asked to be told.
+
+const KEEPER_ON = process.env.NEXT_PUBLIC_KEEPER === 'on'
+const LENGTHS = [
+  { value: '25', label: '25 min' },
+  { value: '50', label: '50 min' },
+] as const
+
+const ERRORS: Record<string, string> = {
+  room_full: 'That room just filled up. Try the next one.',
+  room_closed: 'That room has already settled in.',
+  rate_limited: 'You started one recently. Take a seat at the next shift instead.',
+  account_suspended: 'Your account is suspended for breaking our guidelines.',
+}
+function errorText(e: unknown) {
+  if (!e) return null
+  const msg = (e as { error?: string }).error ?? ''
+  const key = Object.keys(ERRORS).find((k) => msg.includes(k))
+  return key ? ERRORS[key] : 'Something went wrong. Please try again.'
+}
+
+export default function GatheringsPage() {
+  const router = useRouter()
+  useEffect(() => {
+    if (!KEEPER_ON) router.replace('/sea')
+  }, [router])
+
+  const { data, error, isLoading, refetch } = useGetGatheringsQuery(undefined, {
+    skip: !KEEPER_ON,
+    // Rooms open and fill over the hour; a slow look keeps the list honest.
+    // eslint-disable-next-line no-restricted-syntax -- polls a Supabase RPC (queryFn), not a Vercel /api route
+    pollingInterval: 60_000,
+    skipPollingIfUnfocused: true,
+  })
+  const now = useServerClock(data?.server_now)
+  const [length, setLength] = useState<'25' | '50'>('25')
+  const [joinNext, joinNextState] = useJoinNextShiftMutation()
+  const [joinRoom, joinRoomState] = useJoinRoomMutation()
+  const [startNow, startNowState] = useStartShiftNowMutation()
+  const [setWake] = useSetWakeMeMutation()
+  const [wakeNote, setWakeNote] = useState<string | null>(null)
+
+  const locked = !!error && ((error as { error?: string }).error ?? '').includes('members_only')
+  const busy = joinNextState.isLoading || joinRoomState.isLoading || startNowState.isLoading
+  const actionError = errorText(joinNextState.error ?? joinRoomState.error ?? startNowState.error)
+  const go = (p: Promise<{ data?: string; error?: unknown }>) =>
+    p.then((r) => r.data && router.push(`/gatherings/${r.data}`))
+
+  async function toggleWake(on: boolean) {
+    setWakeNote(null)
+    if (on) {
+      const state = (await getPushState()) === 'on' ? 'on' : await enablePush()
+      if (state !== 'on') {
+        setWakeNote(
+          state === 'install'
+            ? 'On iPhone, add glassbottles to your Home Screen first, then turn this on.'
+            : 'Notifications are off for this site in your browser, so we can’t wake you.',
+        )
+        return
+      }
+    }
+    await setWake(on)
+  }
+
+  const nextStart = data ? new Date(data.next_shift).getTime() : 0
+  const nextLabel = data
+    ? nextStart <= now
+      ? `Started ${mmss(now - nextStart)} ago — you can still join`
+      : `Starts at ${clockTime(data.next_shift)}, in ${mmss(nextStart - now)}`
+    : ''
+
+  return (
+    <div className="mt-14 flex h-[calc(100%-3.5rem)] flex-col overflow-y-auto px-5 pt-2 pb-28">
+      <PageTitle title="Gather" />
+      <div className="mx-auto w-full max-w-md space-y-5">
+        {isLoading && <div className="h-56 rounded-3xl skeleton" />}
+
+        {error && !locked && (
+          <div className="space-y-3" role="alert">
+            <p className="font-ui text-sm text-sand/60">Couldn&rsquo;t reach the gatherings. Check your connection.</p>
+            <Button variant="glass" size="sm" onClick={() => refetch()}>Try again</Button>
+          </div>
+        )}
+
+        {locked && (
+          <div className="rounded-3xl glass-tint p-5 space-y-3">
+            <p className="font-display text-lg text-sand">Company, without the small talk</p>
+            <p className="font-ui text-sm leading-relaxed text-sand/60">
+              Members gather in small, quiet rooms: work side by side in a Quiet Shift, leave whenever you
+              like, and keep in touch with the people you&rsquo;d like to see again.
+            </p>
+            <KeeperPlans />
+          </div>
+        )}
+
+        {data?.current && (
+          <Link
+            href={`/gatherings/${data.current}`}
+            className="press block rounded-3xl bg-seafoam/15 p-4 font-ui text-sm text-sand outline-none ring-1 ring-seafoam/40 focus-visible:ring-2"
+          >
+            You have a desk in a Quiet Shift. <span className="text-seafoam">Go back to it</span>
+          </Link>
+        )}
+
+        {data && (
+          <section className="rounded-3xl glass-tint p-5 space-y-4" aria-labelledby="qs-title">
+            <div className="space-y-1">
+              <h2 id="qs-title" className="font-display text-xl text-sand">Quiet Shift</h2>
+              <p className="font-ui text-sm leading-relaxed text-sand/60">
+                Work side by side, no talking. Set a goal only you can see; your lantern lights when you finish it.
+              </p>
+            </div>
+            <Tabs id="qs-length" tabs={LENGTHS} value={length} onChange={setLength} />
+            <p className="font-ui text-sm text-sand/80" aria-live="polite">{nextLabel}</p>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <Button className="flex-1" disabled={busy} onClick={() => go(joinNext(Number(length) as 25 | 50))}>
+                Take a desk
+              </Button>
+              <Button variant="glass" className="flex-1" disabled={busy} onClick={() => go(startNow(Number(length) as 25 | 50))}>
+                Start one now
+              </Button>
+            </div>
+            {actionError && <p role="alert" className="font-ui text-sm text-coral">{actionError}</p>}
+          </section>
+        )}
+
+        {data && data.rooms.length > 0 && (
+          <section className="space-y-2" aria-labelledby="open-title">
+            <h2 id="open-title" className="font-ui text-xs font-medium text-sand/60">Rooms you can walk into</h2>
+            <ul className="space-y-2">
+              {data.rooms.map((r) => {
+                const starts = new Date(r.starts_at).getTime()
+                return (
+                  <li key={r.id} data-room={r.id} className="flex items-center gap-3 rounded-2xl bg-white/[0.04] p-3">
+                    <div className="min-w-0 flex-1 font-ui text-sm text-sand/80">
+                      Quiet Shift · {r.length} min{r.started_by_member ? ' · just started by a member' : ''}
+                      <span className="block text-xs text-sand/50">
+                        {starts > now ? `starts in ${mmss(starts - now)}` : `started ${mmss(now - starts)} ago`} ·{' '}
+                        {r.here === 1 ? 'one person here' : `${r.here} people here`}
+                      </span>
+                    </div>
+                    <Button size="sm" variant="glass" disabled={busy || data.current === r.id} onClick={() => go(joinRoom(r.id))}>
+                      {data.current === r.id ? 'Yours' : 'Join'}
+                    </Button>
+                  </li>
+                )
+              })}
+            </ul>
+          </section>
+        )}
+
+        {data && (
+          <div className="space-y-1">
+            <div className="flex items-center justify-between gap-4">
+              <span className="font-ui text-sm text-sand/80">Wake me when someone starts one</span>
+              <Switch checked={data.wake_me} onChange={(v) => void toggleWake(v)} label="Wake me when someone starts one" />
+            </div>
+            <p className="font-ui text-xs text-sand/45">At most one nudge every three hours.</p>
+            {wakeNote && <p role="alert" className="font-ui text-xs text-coral">{wakeNote}</p>}
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}

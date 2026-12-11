@@ -78,6 +78,10 @@ export default function RealtimeBottleListener() {
           // An admin decided something that concerns this person (065).
           dispatch(bottleApi.util.invalidateTags(['Notices']))
         })
+        .on('broadcast', { event: 'crew' }, () => {
+          // Someone you tapped "Keep in touch" on tapped you back (068).
+          dispatch(bottleApi.util.invalidateTags(['Crew']))
+        })
         .on('broadcast', { event: 'membership' }, () => {
           // The Dodo webhook changed this user's Keeper membership (041); seeing
           // dressing needs one (057).

@@ -13,9 +13,12 @@ import AvatarBadge from '@/components/cabin/AvatarBadge'
 import AvatarBuilder from '@/components/cabin/AvatarBuilder'
 import CabinRoom from '@/components/cabin/CabinRoom'
 import NoteEditor from '@/components/cabin/NoteEditor'
+import ConfirmButton from '@/components/ui/ConfirmButton'
 import { HELD_COPY } from '@/lib/messageCheck'
 import { ACCENTS, type Accent } from '@/lib/avatar/avatar'
 import {
+  useGetCrewQuery,
+  useRemoveCrewMutation,
   useGetMyCabinQuery,
   useRerollAliasMutation,
   useSaveAvatarMutation,
@@ -66,6 +69,9 @@ export default function CabinPage() {
   const [saveAvatar, avatarState] = useSaveAvatarMutation()
   const [saveCabin, cabinState] = useSaveCabinMutation()
   const [saveNote, noteState] = useSaveCabinNoteMutation()
+
+  const { data: crew } = useGetCrewQuery(undefined, { skip: !data?.alias })
+  const [removeCrew] = useRemoveCrewMutation()
 
   const member = !!data?.member
   const frozen = !!data && !data.member && !!data.alias
@@ -151,6 +157,34 @@ export default function CabinPage() {
                 </figcaption>
               </figure>
             )}
+
+            {/* Crew (068): made only by mutual "Keep in touch" after a gathering.
+                The Crew wall on the cabin board comes with C4. */}
+            <section className="space-y-2" aria-labelledby="crew-title">
+              <h2 id="crew-title" className="font-ui text-xs font-medium text-sand/60">Crew</h2>
+              {crew && crew.crew.length === 0 && (
+                <p className="font-ui text-sm text-sand/55">
+                  Nobody yet. Crew comes from gatherings: after a Quiet Shift, keep in touch with someone
+                  who kept you company. If they do too, you&rsquo;re crew.
+                </p>
+              )}
+              <ul className="space-y-2">
+                {crew?.crew.map((c) => (
+                  <li key={c.id} className="flex items-center gap-3 rounded-2xl bg-white/[0.04] p-3">
+                    <AvatarBadge avatar={c.avatar} size={40} label={`${c.alias}’s avatar`} />
+                    <span className="min-w-0 flex-1 truncate font-ui text-sm text-sand/85">{c.alias}</span>
+                    <ConfirmButton
+                      onConfirm={() => removeCrew(c.id)}
+                      confirmLabel="Remove, quietly"
+                      aria-label={`Remove ${c.alias} from your crew`}
+                      className="font-ui text-xs text-sand/45 hover:text-sand"
+                    >
+                      Remove
+                    </ConfirmButton>
+                  </li>
+                ))}
+              </ul>
+            </section>
 
             {member && (
               <>

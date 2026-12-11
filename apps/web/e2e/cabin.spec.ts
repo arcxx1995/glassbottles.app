@@ -15,7 +15,7 @@ test('a member gets a Cabin, dresses their creature and pins a note', async ({ p
   await expect(page).toHaveURL(/\/cabin$/)
 
   // A generated two-word name, and one chance to change it.
-  const name = page.getByRole('heading', { level: 2 })
+  const name = page.getByRole('heading', { level: 2 }).first()
   await expect(name).toHaveText(/^\S+ \S+$/)
   const first = await name.textContent()
   await page.getByRole('button', { name: 'Ask the sea for another name' }).click()

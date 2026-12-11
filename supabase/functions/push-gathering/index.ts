@@ -1,0 +1,44 @@
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { pushConfigured, pushToUser, type Payload } from '../_shared/push.ts'
+
+// push-gathering — wakes members who asked to be told when someone starts a
+// gathering now (migration 068, start_shift_now). The database picks who and
+// rate-limits each person; this only sends. The push names no one.
+
+const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!
+const SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+const supabase = createClient(SUPABASE_URL, SERVICE_ROLE_KEY)
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
+
+const WAKE: Record<string, (room: string) => Payload> = {
+  quiet_shift: (room) => ({
+    title: 'A Quiet Shift is starting',
+    body: 'A member is settling in to work. Pull up a desk?',
+    url: `/gatherings/${room}`,
+  }),
+}
+
+const UUID = /^[0-9a-f-]{36}$/i
+
+Deno.serve(async (req) => {
+  if (req.headers.get('Authorization')?.replace('Bearer ', '') !== SERVICE_ROLE_KEY) {
+    return json({ error: 'Unauthorized' }, 401)
+  }
+  if (req.method !== 'POST') return new Response('Method not allowed', { status: 405 })
+  if (!pushConfigured) return json({ pushed: false, reason: 'VAPID not configured' })
+
+  const { kind, room_id, user_ids } = (await req.json().catch(() => ({}))) as {
+    kind?: string
+    room_id?: string
+    user_ids?: string[]
+  }
+  const make = kind ? WAKE[kind] : undefined
+  if (!make || !room_id || !UUID.test(room_id) || !Array.isArray(user_ids)) {
+    return json({ error: 'kind, room_id and user_ids required' }, 400)
+  }
+  const payload = make(room_id)
+  await Promise.all(user_ids.filter((u) => UUID.test(u)).slice(0, 500).map((u) => pushToUser(supabase, u, payload)))
+  return json({ pushed: true })
+})

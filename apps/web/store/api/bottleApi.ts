@@ -117,6 +117,45 @@ export interface CabinState {
   note?: { body: string; state: 'pending' | 'ok' | 'held'; reason: string | null } | null
 }
 
+/** Gatherings (migration 068). People are pseudonymous public ids, never user ids. */
+export interface GatheringRoomSummary {
+  id: string
+  length: 25 | 50
+  starts_at: string
+  ends_at: string
+  here: number
+  started_by_member: boolean
+}
+export interface Gatherings {
+  server_now: string
+  next_shift: string
+  wake_me: boolean
+  current: string | null
+  rooms: GatheringRoomSummary[]
+}
+export interface RoomSeat {
+  id: string
+  alias: string
+  avatar: unknown
+  done: boolean
+  me: boolean
+  can_keep: boolean
+  kept: boolean
+  crew: boolean
+}
+export interface Room {
+  id: string
+  kind: 'quiet_shift'
+  length: 25 | 50
+  starts_at: string
+  ends_at: string
+  server_now: string
+  me: { id: string; goal: string | null; done: boolean; here: boolean; stayed: boolean }
+  seats: RoomSeat[]
+}
+export interface CrewMate { id: string; alias: string; avatar: unknown; since: string }
+export interface Crew { cap: number; crew: CrewMate[] }
+
 /** One Supabase RPC, with its error message as the error. */
 async function rpc<T>(fn: string, args?: Record<string, unknown>) {
   const { data, error } = await createClient().rpc(fn, args)
@@ -127,7 +166,8 @@ async function rpc<T>(fn: string, args?: Record<string, unknown>) {
 export const bottleApi = createApi({
   reducerPath: 'bottleApi',
   baseQuery: fetchBaseQuery({ baseUrl: '/api' }),
-  tagTypes: ['BottleStatus', 'ReceivedBottles', 'BottleCount', 'Membership', 'Future', 'Notices', 'Cabin'],
+  tagTypes: ['BottleStatus', 'ReceivedBottles', 'BottleCount', 'Membership', 'Future', 'Notices', 'Cabin',
+    'Gatherings', 'Room', 'Crew'],
   endpoints: (builder) => ({
     // Reads go straight to Supabase via SECURITY DEFINER RPCs (migration 014) —
     // no Vercel Function in the path, so polling costs zero compute. The RPCs
@@ -525,6 +565,56 @@ export const bottleApi = createApi({
       onQueryStarted: putCabin,
     }),
 
+    // Gatherings and crew (068).
+    getGatherings: builder.query<Gatherings, void>({
+      queryFn: () => rpc<Gatherings>('get_gatherings'),
+      providesTags: ['Gatherings'],
+    }),
+    joinNextShift: builder.mutation<string, 25 | 50>({
+      queryFn: (length) => rpc<string>('join_next_shift', { p_length: length }),
+      invalidatesTags: ['Gatherings'],
+    }),
+    joinRoom: builder.mutation<string, string>({
+      queryFn: (room) => rpc<string>('join_room', { p_room: room }),
+      invalidatesTags: ['Gatherings'],
+    }),
+    startShiftNow: builder.mutation<string, 25 | 50>({
+      queryFn: (length) => rpc<string>('start_shift_now', { p_length: length }),
+      invalidatesTags: ['Gatherings'],
+    }),
+    setWakeMe: builder.mutation<boolean, boolean>({
+      queryFn: (on) => rpc<boolean>('set_wake_me', { p_on: on }),
+      invalidatesTags: ['Gatherings'],
+    }),
+    getRoom: builder.query<Room, string>({
+      queryFn: (room) => rpc<Room>('get_room', { p_room: room }),
+      providesTags: (_r, _e, room) => [{ type: 'Room', id: room }],
+    }),
+    setShiftGoal: builder.mutation<void, { room: string; goal: string }>({
+      queryFn: ({ room, goal }) => rpc<void>('set_shift_goal', { p_room: room, p_goal: goal }),
+      invalidatesTags: (_r, _e, { room }) => [{ type: 'Room', id: room }],
+    }),
+    tickShiftGoal: builder.mutation<void, { room: string; done: boolean }>({
+      queryFn: ({ room, done }) => rpc<void>('tick_shift_goal', { p_room: room, p_done: done }),
+      invalidatesTags: (_r, _e, { room }) => [{ type: 'Room', id: room }],
+    }),
+    leaveRoom: builder.mutation<void, string>({
+      queryFn: (room) => rpc<void>('leave_room', { p_room: room }),
+      invalidatesTags: (_r, _e, room) => ['Gatherings', { type: 'Room', id: room }],
+    }),
+    keepInTouch: builder.mutation<'kept' | 'crew', { room: string; member: string }>({
+      queryFn: ({ room, member }) => rpc<'kept' | 'crew'>('keep_in_touch', { p_room: room, p_member: member }),
+      invalidatesTags: (_r, _e, { room }) => ['Crew', { type: 'Room', id: room }],
+    }),
+    getCrew: builder.query<Crew, void>({
+      queryFn: () => rpc<Crew>('get_crew'),
+      providesTags: ['Crew'],
+    }),
+    removeCrew: builder.mutation<void, string>({
+      queryFn: (member) => rpc<void>('remove_crew', { p_member: member }),
+      invalidatesTags: ['Crew'],
+    }),
+
     blockBottleSender: builder.mutation<boolean, string>({
       queryFn: (bottle) => rpc<boolean>('block_bottle_sender', { p_bottle_id: bottle }),
     }),
@@ -571,6 +661,18 @@ export const {
   useSaveAvatarMutation,
   useSaveCabinMutation,
   useSaveCabinNoteMutation,
+  useGetGatheringsQuery,
+  useJoinNextShiftMutation,
+  useJoinRoomMutation,
+  useStartShiftNowMutation,
+  useSetWakeMeMutation,
+  useGetRoomQuery,
+  useSetShiftGoalMutation,
+  useTickShiftGoalMutation,
+  useLeaveRoomMutation,
+  useKeepInTouchMutation,
+  useGetCrewQuery,
+  useRemoveCrewMutation,
 } = bottleApi
 
 async function putCabin(

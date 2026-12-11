@@ -14,16 +14,14 @@ into §6 Decisions the same session, even before code exists.
 
 | Env | Branch / tip | DB migrations applied | What users get |
 |---|---|---|---|
-| Prod `glassbottles.app` | `origin/main` = `0417b66` (PR #8 email redesign) | prod DB has **001–065** (v2 schema present, dormant for main) | v1 ritual: Sea, Inbox, Settings; live filter + crisis hold + rate limit (PR #5–#7); 18+ gate; email v2 |
-| Test `test.glassbottles.app` | `origin/test` = `0cde9b4` | same prod DB | full v2: Keeper (Dodo test mode), Shelf, currents, Atelier, Moby Dick, Harbour Kayak voyages (removed once v3 C1 ships) |
-| Admin `vvs.glassbottles.app` | `origin/test` | same prod DB | vvs console (065). Domain added in Vercel; **DNS CNAME not yet set** |
-| v3 (local only) | `feat/v3-remove-harbour` (C1 + docs) → `feat/v3-cabin` = `ce41a82` (C2) → `feat/v3-quiet-shift` (C3) | 066–068 not applied anywhere but scratch stacks | nothing yet — C1–C3 built locally |
+| Prod `glassbottles.app` | `origin/main` = `0417b66` (PR #8 email redesign) | prod DB has **001–068** (v2 + v3 schema present, dormant for main) | v1 ritual: Sea, Inbox, Settings; live filter + crisis hold + rate limit (PR #5–#7); 18+ gate; email v2 |
+| Test `test.glassbottles.app` | `origin/test` = `08d2554` (v3 C1–C3, released 2026-12-12) | same prod DB | v2 (Keeper, Shelf, currents, Atelier, Moby Dick) + v3 Cabin, Gather/Quiet Shift, crew. Harbour removed |
+| Admin `vvs.glassbottles.app` | `origin/test` | same prod DB | vvs console (065). DNS CNAME resolves (seen 2026-12-12); login page redirects as expected |
 
-- Next free migration number: **069** (055–065 only on `test`; **066** = `feat/v3-remove-harbour`,
-  **067** = `feat/v3-cabin`, **068** = `feat/v3-quiet-shift`, all unreleased; never reuse a number).
-- Edge functions deployed to prod project: check-message, screen-bottle, notify-receiver,
-  moderation-alert, push-notify (old version on purpose), spark, notify-kayak, notify-account.
-  `notify-kayak` gets deleted after 066 is live.
+- Next free migration number: **069** (055–068 only on `test`; never reuse a number).
+- Edge functions deployed to prod project: check-message, screen-bottle (v3: + Cabin notes, 2026-12-12),
+  notify-receiver, moderation-alert, push-notify (old version on purpose), spark, notify-kayak,
+  notify-account, push-gathering (v3, 2026-12-12). `notify-kayak` is dormant: delete on go-ahead.
 - `app_settings.auto_suspend_on_strikes` = ON (until vvs cutover).
 
 ---
@@ -47,9 +45,7 @@ Local `main` is stale (`12ed71f`); always branch from `origin/main`. v3 branches
 
 ## 3. Waiting on the user
 
-- [ ] **Verdict:** v3 Cabin + avatar art (review page https://claude.ai/artifact/5XjTPp6wfpytsxseptovYw).
-- [ ] **Go-ahead:** release v3 C1 (push client to test → `db push` 066 on the prod DB → delete `notify-kayak`).
-- [ ] **DNS:** CNAME `vvs` → `ae1e0c3fd09b73e1.vercel-dns-017.com` at Spaceship.
+- [ ] **Go-ahead:** delete the dormant `notify-kayak` edge function (066 is live; nothing calls it).
 - [ ] **Admin password:** the admin account is Google-only; vvs is password-only. Set one via
       "Forgot password" on the main site (agents never set or handle it).
 - [ ] **Go-ahead:** PR `feat/check-rate-limit` → main (two moderation UI fixes to prod).
@@ -75,9 +71,8 @@ Local `main` is stale (`12ed71f`); always branch from `origin/main`. v3 branches
    `supabase.co`; add the new redirect URI to GCP OAuth client.
 
 **v3 line** (AGENTS.md §7.8; one worktree per phase/wave, each prod step needs go-ahead)
-6. **C1** release remove-Harbour (066) to test.
-7. **C2** identity + Cabin (067, `ce41a82`): art verdict → release order: deploy `screen-bottle` → `db push` 067 → push client (AGENTS §6.4). Member gate rename (`is_keeper` → `is_member`) + new Dodo products.
-8. **C3** built (068, `feat/v3-quiet-shift`). Release order: deploy `push-gathering` (needs VAPID secrets, already set) → `db push` 068 → push client.
+7. Member gate rename (`is_keeper` → `is_member`) + new Dodo products ($4.99 / $39 / $79).
+8. **C1–C3 released to test 2026-12-12** (`08d2554`; 066–068 in prod DB; screen-bottle + push-gathering deployed). Live two-account check of Cabin + Quiet Shift on test still to do.
 9. **C4** letters + social battery + Crew wall + Driftwood wall.
 10. **C5** Deep Water, Sand Drawing, Chain Story; `screen-drawing` + live line screening; vvs room reports.
 11. **Waves 1–5** (get things done → meet people → play together → crew life → Cabin & seasons).
@@ -96,7 +91,6 @@ Local `main` is stale (`12ed71f`); always branch from `origin/main`. v3 branches
 - `get_logbook` still returns `style` (unused by client) and hands it to ex-Keepers, against "lapse turns plain".
 - `.env.example` defaults `NEXT_PUBLIC_APP_URL` to the test URL.
 - Kayak tables stay dormant after 066 (065 admin functions read them); drop with the vvs rework.
-- Privacy page on `origin/test` still names city capture until C1 ships.
 - e2e env-only flakes: `safety.spec:25` (phones), `moderation.spec` stub hang, `sparks.spec:24` without
   edge-runtime, delivery/ripple on drifted local DB; `keeper.spec` needs Realtime in the scratch stack.
 - SQL tests after an e2e run on the same DB: `042_bottle_dressing` trips the 24 h timezone guard on e2e users — `supabase db reset` first.
@@ -135,6 +129,7 @@ Older decisions: see memory files listed in `MEMORY.md` (v2 Keeper, Shelf, no co
 
 Format: `- YYYY-MM-DD · branch · type(scope): subject — why/effect`
 
+- 2026-12-12 · feat/v3-quiet-shift · docs(plan): v3 C1–C3 released to test (08d2554), 066–068 in prod DB, screen-bottle + push-gathering deployed
 - 2026-12-12 · feat/v3-quiet-shift · fix(gatherings): shifts start every half hour — half-hour timezones (India) get a shift on their own hour (068, unreleased)
 - 2026-12-12 · feat/v3-quiet-shift · feat(gatherings,db,functions): Quiet Shift rooms, lanterns and crew — C3: hourly + start-now rooms, private goals, drift away, Keep in touch → crew, activity_runs (mig 068; push-gathering)
 - 2026-12-12 · feat/v3-cabin · rebased onto the v3 docs: C2 is now ce41a82

@@ -17,7 +17,7 @@ into §6 Decisions the same session, even before code exists.
 | Prod `glassbottles.app` | `origin/main` = `0417b66` (PR #8 email redesign) | prod DB has **001–065** (v2 schema present, dormant for main) | v1 ritual: Sea, Inbox, Settings; live filter + crisis hold + rate limit (PR #5–#7); 18+ gate; email v2 |
 | Test `test.glassbottles.app` | `origin/test` = `0cde9b4` | same prod DB | full v2: Keeper (Dodo test mode), Shelf, currents, Atelier, Moby Dick, Harbour Kayak voyages (removed once v3 C1 ships) |
 | Admin `vvs.glassbottles.app` | `origin/test` | same prod DB | vvs console (065). Domain added in Vercel; **DNS CNAME not yet set** |
-| v3 (local only) | `feat/v3-remove-harbour` = `b6afe92` → `feat/v3-cabin` (uncommitted) | 066, 067 not applied anywhere but scratch stacks | nothing yet — C1 + C2 built locally |
+| v3 (local only) | `feat/v3-remove-harbour` = `b6afe92` + docs → `feat/v3-cabin` = `082be39` | 066, 067 not applied anywhere but scratch stacks | nothing yet — C1 + C2 built locally |
 
 - Next free migration number: **068** (055–065 only on `test`; **066** = `feat/v3-remove-harbour`,
   **067** = `feat/v3-cabin`, both unreleased; never reuse a number).
@@ -34,7 +34,7 @@ into §6 Decisions the same session, even before code exists.
 |---|---|---|---|
 | `~/Documents/glassbottlesapp` | `feat/check-rate-limit` | `origin/main` is 3 ahead (PR #8). Branch has `5a861ac` consent button full width, `8aad5af` held-draft edit restores Seal & Throw (on test as `16bd1ff`/`0cde9b4`) + docs commit | Rebase onto `origin/main`, PR → main (needs go-ahead) |
 | `~/Documents/glassbottles-v3` | `feat/v3-remove-harbour` | v3 **C1**, local only, off `origin/test` `0cde9b4`: `d120e6d` client drops Harbour/Kayak, `b6afe92` mig 066, + docs commit. Verified on isolated stack gbv3 (593xx): tsc, lint, 143 vitest, 21 SQL tests, 36 Playwright desktop | Go-ahead → push test (client) → `db push` 066 → delete `notify-kayak` |
-| `~/Documents/glassbottles-cabin` | `feat/v3-cabin` | v3 **C2**, off `b6afe92`, **uncommitted** (another session): `/cabin`, `components/cabin`, `lib/avatar`, `lib/cabin`, mig 067 + test, `e2e/cabin.spec.ts`; edits to BottomNav, bottleApi, screen-bottle | Art verdict → finish → rebase on `feat/v3-remove-harbour` (picks up docs) → commit |
+| `~/Documents/glassbottles-cabin` | `feat/v3-cabin` | v3 **C2**, off `b6afe92` (another session): `082be39` Cabin with alias, avatar, pinned note — `/cabin`, `components/cabin`, `lib/avatar`, `lib/cabin`, mig 067 + test, `e2e/cabin.spec.ts`, screen-bottle screens Cabin notes | Art verdict → rebase on `feat/v3-remove-harbour` (picks up docs) → release after C1 |
 | `~/Documents/glassbottles-harbour` | `fix/currents-polish` | `b7a9914`, local only: current picker under the text box, full-screen picker, theme survives tab/browser switch. Based on `a9bcf5a` | Rebase on `origin/test`, go-ahead, fast-forward test |
 | `~/Documents/glassbottles-shelf` | `fix/shelf-art` | **Uncommitted**, off `282d597`: Shelf renders real SailingSea + flat inline SVG shore, CSS planks | Verdict on look → rebase over currents-polish → release to test |
 | `~/Documents/glassbottles-ui` | `feat/harbour-ui` | `a9bcf5a`, released to test | Worktree can be removed |
@@ -75,7 +75,7 @@ Local `main` is stale (`12ed71f`); always branch from `origin/main`. v3 branches
 
 **v3 line** (AGENTS.md §7.8; one worktree per phase/wave, each prod step needs go-ahead)
 6. **C1** release remove-Harbour (066) to test.
-7. **C2** identity + Cabin (067): art verdict → finish → release. Member gate rename (`is_keeper` → `is_member`) + new Dodo products.
+7. **C2** identity + Cabin (067, `082be39`): art verdict → release order: deploy `screen-bottle` → `db push` 067 → push client (AGENTS §6.4). Member gate rename (`is_keeper` → `is_member`) + new Dodo products.
 8. **C3** Quiet Shift + gathering engine + slots/wake + Keep in touch → crew; start logging `activity_runs`.
 9. **C4** letters + social battery + Crew wall + Driftwood wall.
 10. **C5** Deep Water, Sand Drawing, Chain Story; `screen-drawing` + live line screening; vvs room reports.
@@ -95,7 +95,7 @@ Local `main` is stale (`12ed71f`); always branch from `origin/main`. v3 branches
 - `get_logbook` still returns `style` (unused by client) and hands it to ex-Keepers, against "lapse turns plain".
 - `.env.example` defaults `NEXT_PUBLIC_APP_URL` to the test URL.
 - Kayak tables stay dormant after 066 (065 admin functions read them); drop with the vvs rework.
-- `feat/v3-cabin` has no docs until it rebases onto `feat/v3-remove-harbour`; the commit hook skips it till then.
+- `feat/v3-cabin` (`082be39`) has no docs until it rebases onto `feat/v3-remove-harbour`; the commit hook skips it till then.
 - Privacy page on `origin/test` still names city capture until C1 ships.
 - e2e env-only flakes: `safety.spec:25` (phones), `moderation.spec` stub hang, `sparks.spec:24` without
   edge-runtime, delivery/ripple on drifted local DB; `keeper.spec` needs Realtime in the scratch stack.
@@ -128,6 +128,8 @@ Older decisions: see memory files listed in `MEMORY.md` (v2 Keeper, Shelf, no co
 
 Format: `- YYYY-MM-DD · branch · type(scope): subject — why/effect`
 
+- 2026-12-12 · feat/check-rate-limit + feat/v3-remove-harbour · docs(plan): record v3 C2 commit 082be39 and its release order — status follows the Cabin session
+- 2026-12-12 · feat/v3-cabin · feat(cabin,db,functions): members get a Cabin with alias, avatar and pinned note (082be39, local; mig 067)
 - 2026-12-12 · feat/v3-remove-harbour · docs: add living docs and commit hook to the v3 line — v3 commits now hook-enforced
 - 2026-12-12 · feat/check-rate-limit · docs: v3 pivot in AGENTS/PLAN/CLAUDE, decisions log, commit hook — §0 rewritten, §7.8 v3, PLAN Decisions section
 - 2026-12-12 · feat/v3-remove-harbour · feat(db): 066 brings the Harbour ashore — Kayak cron off, client RPCs dropped, cities erased (b6afe92, local)

@@ -1,0 +1,219 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { AnimatePresence } from 'motion/react'
+import { Pencil, StickyNote } from 'lucide-react'
+import { cn } from '@/lib/utils'
+import { PageTitle } from '@/components/layout/AppShell'
+import Sheet from '@/components/ui/Sheet'
+import { Button } from '@/components/ui/Button'
+import KeeperPlans from '@/components/keeper/KeeperPlans'
+import AvatarBadge from '@/components/cabin/AvatarBadge'
+import AvatarBuilder from '@/components/cabin/AvatarBuilder'
+import CabinRoom from '@/components/cabin/CabinRoom'
+import NoteEditor from '@/components/cabin/NoteEditor'
+import { HELD_COPY } from '@/lib/messageCheck'
+import { ACCENTS, type Accent } from '@/lib/avatar/avatar'
+import {
+  useGetMyCabinQuery,
+  useRerollAliasMutation,
+  useSaveAvatarMutation,
+  useSaveCabinMutation,
+  useSaveCabinNoteMutation,
+} from '@/store/api/bottleApi'
+
+// The Cabin (v3, migration 067): a member's room below deck. Alias, avatar,
+// blanket colour and one pinned note. Crew wall and Driftwood wall arrive
+// with crew (C3).
+
+const KEEPER_ON = process.env.NEXT_PUBLIC_KEEPER === 'on'
+
+const ERRORS: Record<string, string> = {
+  members_only: 'Cabins are for members.',
+  reroll_used: 'You’ve already had your one new name.',
+  rate_limited: 'That’s a lot of notes for one day. Try again tomorrow.',
+  content_not_allowed: HELD_COPY.blocked,
+  account_suspended: HELD_COPY.account_suspended,
+  age_unconfirmed: HELD_COPY.age_unconfirmed,
+}
+function errorText(e: unknown): string | null {
+  if (!e) return null
+  const msg = (e as { error?: string }).error ?? ''
+  const key = Object.keys(ERRORS).find((k) => msg.includes(k))
+  return key ? ERRORS[key] : 'Something went wrong. Please try again.'
+}
+
+export default function CabinPage() {
+  const router = useRouter()
+  useEffect(() => {
+    if (!KEEPER_ON) router.replace('/sea')
+  }, [router])
+
+  const [pending, setPending] = useState(false)
+  const { data, isLoading, isError, refetch } = useGetMyCabinQuery(undefined, {
+    skip: !KEEPER_ON,
+    // A new note is screened within seconds; look again until it lands.
+    // eslint-disable-next-line no-restricted-syntax -- polls a Supabase RPC (queryFn), not a Vercel /api route
+    pollingInterval: pending ? 4000 : 0,
+    skipPollingIfUnfocused: true,
+  })
+  useEffect(() => setPending(data?.note?.state === 'pending'), [data?.note?.state])
+
+  const [sheet, setSheet] = useState<'avatar' | 'note' | null>(null)
+  const [confirmName, setConfirmName] = useState(false)
+  const [reroll, rerollState] = useRerollAliasMutation()
+  const [saveAvatar, avatarState] = useSaveAvatarMutation()
+  const [saveCabin, cabinState] = useSaveCabinMutation()
+  const [saveNote, noteState] = useSaveCabinNoteMutation()
+
+  const member = !!data?.member
+  const frozen = !!data && !data.member && !!data.alias
+
+  return (
+    <div className="mt-14 flex h-[calc(100%-3.5rem)] flex-col overflow-y-auto px-5 pt-2 pb-28">
+      <PageTitle title="Cabin" />
+      <div className="mx-auto w-full max-w-sm space-y-5">
+        {isLoading && <div className="aspect-[390/700] w-full rounded-3xl skeleton" />}
+
+        {isError && (
+          <div className="space-y-3" role="alert">
+            <p className="font-ui text-sm text-sand/60">Couldn&rsquo;t open your Cabin. Check your connection and try again.</p>
+            <Button variant="glass" size="sm" onClick={() => refetch()}>Try again</Button>
+          </div>
+        )}
+
+        {data && !data.alias && (
+          <div className="space-y-5">
+            <CabinRoom noteLabel="Pinned note" />
+            <div className="rounded-3xl glass-tint p-5 space-y-3">
+              <p className="font-display text-lg text-sand">A room of your own, below deck</p>
+              <p className="font-ui text-sm leading-relaxed text-sand/60">
+                Members get a Cabin: a name the sea gives you, a creature to be, and a wall for a few
+                words about yourself. Nobody sees who you are, and nothing here links to the bottles you throw.
+              </p>
+              <KeeperPlans />
+            </div>
+          </div>
+        )}
+
+        {data?.alias && (
+          <>
+            <div className="flex items-center gap-4">
+              <AvatarBadge avatar={data.avatar} size={64} label={`${data.alias}’s avatar`} />
+              <div className="min-w-0 flex-1">
+                <h2 className="font-display text-xl leading-tight text-sand">{data.alias}</h2>
+                {member && data.can_reroll && !confirmName && (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmName(true)}
+                    className="mt-1 font-ui text-xs text-sand/50 underline-offset-4 hover:text-sand hover:underline"
+                  >
+                    Ask the sea for another name
+                  </button>
+                )}
+                {confirmName && (
+                  <div className="mt-1 space-y-2">
+                    <p className="font-ui text-xs text-sand/60">You get one new name, ever. It&rsquo;s random.</p>
+                    <div className="flex gap-2">
+                      <Button size="sm" disabled={rerollState.isLoading} onClick={() => reroll().then(() => setConfirmName(false))}>
+                        New name
+                      </Button>
+                      <Button size="sm" variant="ghost" onClick={() => setConfirmName(false)}>Keep this one</Button>
+                    </div>
+                  </div>
+                )}
+                {rerollState.error && <p role="alert" className="mt-1 font-ui text-xs text-coral">{errorText(rerollState.error)}</p>}
+              </div>
+            </div>
+
+            {frozen && (
+              <div className="rounded-3xl glass-tint p-5 space-y-3">
+                <p className="font-ui text-sm leading-relaxed text-sand/70">
+                  Your Cabin is resting while your membership is paused. Everything is kept just as you left it.
+                </p>
+                <KeeperPlans />
+              </div>
+            )}
+
+            <CabinRoom
+              wood={data.cabin?.wood}
+              blanket={data.cabin?.blanket}
+              onNote={member ? () => setSheet('note') : undefined}
+              noteLabel="Your pinned note"
+            />
+
+            {data.note && (
+              <figure className="rounded-2xl bg-white/[0.04] p-4">
+                <blockquote className="whitespace-pre-wrap font-display text-base leading-relaxed text-sand/90">{data.note.body}</blockquote>
+                <figcaption className="mt-2 font-ui text-xs text-sand/45">
+                  {data.note.state === 'ok' ? 'Pinned to your wall' : data.note.state === 'pending' ? 'Being read by the screen' : 'Not pinned: open it to rewrite'}
+                </figcaption>
+              </figure>
+            )}
+
+            {member && (
+              <>
+                <div className="grid grid-cols-2 gap-2">
+                  <Button variant="glass" onClick={() => setSheet('avatar')}>
+                    <Pencil size={16} aria-hidden="true" /> Avatar
+                  </Button>
+                  <Button variant="glass" onClick={() => setSheet('note')}>
+                    <StickyNote size={16} aria-hidden="true" /> {data.note ? 'Note' : 'Pin a note'}
+                  </Button>
+                </div>
+                <fieldset className="space-y-2">
+                  <legend className="font-ui text-xs font-medium text-sand/60">Blanket</legend>
+                  <div className="flex flex-wrap gap-2">
+                    {(Object.keys(ACCENTS) as Accent[]).map((a) => {
+                      const on = data.cabin?.blanket === a
+                      return (
+                        <button
+                          key={a}
+                          type="button"
+                          aria-pressed={on}
+                          aria-label={`${a} blanket`}
+                          disabled={cabinState.isLoading}
+                          onClick={() => saveCabin({ wood: data.cabin?.wood ?? 'teak', blanket: a })}
+                          className={cn(
+                            'press h-11 w-11 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-seafoam/70',
+                            on && 'ring-2 ring-sand ring-offset-2 ring-offset-ocean-deep',
+                          )}
+                          style={{ background: ACCENTS[a] }}
+                        />
+                      )
+                    })}
+                  </div>
+                  {cabinState.error && <p role="alert" className="font-ui text-xs text-coral">{errorText(cabinState.error)}</p>}
+                </fieldset>
+              </>
+            )}
+          </>
+        )}
+      </div>
+
+      <AnimatePresence>
+        {sheet === 'avatar' && data?.alias && (
+          <Sheet key="avatar" title="Your avatar" onClose={() => setSheet(null)}>
+            <AvatarBuilder
+              initial={data.avatar}
+              saving={avatarState.isLoading}
+              error={errorText(avatarState.error)}
+              onSave={(spec) => saveAvatar(spec).unwrap().then(() => setSheet(null), () => {})}
+            />
+          </Sheet>
+        )}
+        {sheet === 'note' && data?.alias && (
+          <Sheet key="note" title="Your note" onClose={() => setSheet(null)}>
+            <NoteEditor
+              note={data.note}
+              saving={noteState.isLoading}
+              error={errorText(noteState.error)}
+              onSave={(body) => saveNote(body).unwrap().then(() => setSheet(null), () => {})}
+            />
+          </Sheet>
+        )}
+      </AnimatePresence>
+    </div>
+  )
+}

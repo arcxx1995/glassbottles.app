@@ -2,7 +2,7 @@
 
 import { usePathname } from 'next/navigation'
 import { AnimatePresence, motion } from 'motion/react'
-import { Anchor, Milk } from 'lucide-react'
+import { Anchor, LampCeiling, Milk } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useAppSelector } from '@/store'
 import { selectUser } from '@/store/authSlice'
@@ -10,6 +10,8 @@ import { useGetReceivedBottlesQuery } from '@/store/api/bottleApi'
 import { TransitionLink } from '@/components/ui/TransitionLink'
 import { springFlick, springMove } from '@/components/ui/springs'
 import YouMenu from './YouMenu'
+
+const KEEPER_ON = process.env.NEXT_PUBLIC_KEEPER === 'on'
 
 
 export default function BottomNav() {
@@ -29,6 +31,8 @@ export default function BottomNav() {
   const NAV_ITEMS = [
     { href: '/sea', label: 'Sea', Icon: Anchor, badge: 0 },
     { href: '/shelf', label: 'Shelf', Icon: Milk, badge: unreadCount },
+    // Shown to everyone on v2 builds: non-members find a peek and the plans.
+    ...(KEEPER_ON ? [{ href: '/cabin' as const, label: 'Cabin', Icon: LampCeiling, badge: 0 }] : []),
   ] as const
 
   return (

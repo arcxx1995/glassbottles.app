@@ -106,6 +106,17 @@ export interface AccountNotice {
   at: string
 }
 
+/** A member's own Cabin (migration 067). `member` false with no alias = never
+ *  had one; false with an alias = lapsed, the Cabin is frozen read-only. */
+export interface CabinState {
+  member: boolean
+  alias?: string
+  can_reroll?: boolean
+  avatar?: unknown // drawn only through normalizeAvatar
+  cabin?: { wood: string; blanket: string }
+  note?: { body: string; state: 'pending' | 'ok' | 'held'; reason: string | null } | null
+}
+
 /** One Supabase RPC, with its error message as the error. */
 async function rpc<T>(fn: string, args?: Record<string, unknown>) {
   const { data, error } = await createClient().rpc(fn, args)
@@ -116,7 +127,7 @@ async function rpc<T>(fn: string, args?: Record<string, unknown>) {
 export const bottleApi = createApi({
   reducerPath: 'bottleApi',
   baseQuery: fetchBaseQuery({ baseUrl: '/api' }),
-  tagTypes: ['BottleStatus', 'ReceivedBottles', 'BottleCount', 'Membership', 'Future', 'Notices'],
+  tagTypes: ['BottleStatus', 'ReceivedBottles', 'BottleCount', 'Membership', 'Future', 'Notices', 'Cabin'],
   endpoints: (builder) => ({
     // Reads go straight to Supabase via SECURITY DEFINER RPCs (migration 014) —
     // no Vercel Function in the path, so polling costs zero compute. The RPCs
@@ -491,6 +502,29 @@ export const bottleApi = createApi({
       providesTags: ['Membership'],
     }),
 
+    // The Cabin (067). Every write returns the fresh Cabin, which replaces the
+    // cached one, so no refetch.
+    getMyCabin: builder.query<CabinState, void>({
+      queryFn: () => rpc<CabinState>('get_my_cabin'),
+      providesTags: ['Cabin'],
+    }),
+    rerollAlias: builder.mutation<CabinState, void>({
+      queryFn: () => rpc<CabinState>('reroll_alias'),
+      onQueryStarted: putCabin,
+    }),
+    saveAvatar: builder.mutation<CabinState, unknown>({
+      queryFn: (avatar) => rpc<CabinState>('save_avatar', { p_avatar: avatar }),
+      onQueryStarted: putCabin,
+    }),
+    saveCabin: builder.mutation<CabinState, { wood: string; blanket: string }>({
+      queryFn: (cabin) => rpc<CabinState>('save_cabin', { p_cabin: cabin }),
+      onQueryStarted: putCabin,
+    }),
+    saveCabinNote: builder.mutation<CabinState, string>({
+      queryFn: (body) => rpc<CabinState>('save_cabin_note', { p_body: body }),
+      onQueryStarted: putCabin,
+    }),
+
     blockBottleSender: builder.mutation<boolean, string>({
       queryFn: (bottle) => rpc<boolean>('block_bottle_sender', { p_bottle_id: bottle }),
     }),
@@ -532,4 +566,21 @@ export const {
   useBlockBottleSenderMutation,
   useGetMyNoticesQuery,
   useAckNoticeMutation,
+  useGetMyCabinQuery,
+  useRerollAliasMutation,
+  useSaveAvatarMutation,
+  useSaveCabinMutation,
+  useSaveCabinNoteMutation,
 } = bottleApi
+
+async function putCabin(
+  _arg: unknown,
+  { dispatch, queryFulfilled }: { dispatch: (a: unknown) => unknown; queryFulfilled: Promise<{ data: CabinState }> },
+) {
+  try {
+    const { data } = await queryFulfilled
+    dispatch(bottleApi.util.upsertQueryData('getMyCabin', undefined, data))
+  } catch {
+    /* the caller shows the error */
+  }
+}

@@ -1,8 +1,8 @@
 -- Migration 068: gatherings, Quiet Shift and crew (v3, step C3).
 --
 -- A gathering is a small time-boxed room (up to 6). The first kind is the
--- Quiet Shift: body doubling, 25 or 50 minutes, starting every hour on the
--- hour, or now when a member starts one (opted-in members get woken). Each
+-- Quiet Shift: body doubling, 25 or 50 minutes, starting every :00 and :30
+-- UTC, or now when a member starts one (opted-in members get woken). Each
 -- person sets a private goal; the room only sees a lantern light when it's
 -- ticked. No talking.
 --
@@ -135,16 +135,19 @@ AS $$
   SELECT m.left_at IS NULL OR m.left_at >= r.ends_at;
 $$;
 
--- The next hourly shift: this hour's while its doors are still open, else the next.
+-- The next shift: they start every :00 and :30 UTC, so half-hour timezones
+-- (India, parts of Australia) also get one on their own hour. This slot's
+-- while its doors are still open (10 minutes), else the next.
 CREATE OR REPLACE FUNCTION public.next_shift_start()
 RETURNS TIMESTAMPTZ
 LANGUAGE sql
 STABLE
 SET search_path = public, pg_temp
 AS $$
-  SELECT CASE WHEN now() < date_trunc('hour', now()) + interval '10 minutes'
-              THEN date_trunc('hour', now())
-              ELSE date_trunc('hour', now()) + interval '1 hour' END;
+  WITH s AS (
+    SELECT date_trunc('hour', now())
+           + make_interval(mins => (floor(extract(minute FROM now()) / 30) * 30)::INT) AS slot)
+  SELECT CASE WHEN now() < slot + interval '10 minutes' THEN slot ELSE slot + interval '30 minutes' END FROM s;
 $$;
 
 CREATE OR REPLACE FUNCTION public.room_ping(p_room UUID)
@@ -245,7 +248,7 @@ BEGIN
 END;
 $$;
 
--- Take a seat at the next hourly shift: the fullest room of that length with
+-- Take a seat at the next shift: the fullest room of that length with
 -- space, or a new one.
 CREATE OR REPLACE FUNCTION public.join_next_shift(p_length INT)
 RETURNS UUID

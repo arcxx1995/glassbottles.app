@@ -35,7 +35,7 @@ into §6 Decisions the same session, even before code exists.
 | `~/Documents/glassbottlesapp` | `feat/check-rate-limit` | `origin/main` is 3 ahead (PR #8). Branch has `5a861ac` consent button full width, `8aad5af` held-draft edit restores Seal & Throw (on test as `16bd1ff`/`0cde9b4`) + docs commit | Rebase onto `origin/main`, PR → main (needs go-ahead) |
 | `~/Documents/glassbottles-v3` | `feat/v3-remove-harbour` | v3 **C1**, local only, off `origin/test` `0cde9b4`: `d120e6d` client drops Harbour/Kayak, `b6afe92` mig 066, + docs commit. Verified on isolated stack gbv3 (593xx): tsc, lint, 143 vitest, 21 SQL tests, 36 Playwright desktop | Go-ahead → push test (client) → `db push` 066 → delete `notify-kayak` |
 | `~/Documents/glassbottles-cabin` | `feat/v3-cabin` | v3 **C2**, rebased on `feat/v3-remove-harbour` docs: `ce41a82` (was `082be39`) Cabin with alias, avatar, pinned note — `/cabin`, `components/cabin`, `lib/avatar`, `lib/cabin`, mig 067 + test, `e2e/cabin.spec.ts`, screen-bottle screens Cabin notes | Release after C1 |
-| `~/Documents/glassbottles-crew` | `feat/v3-quiet-shift` | v3 **C3**, off `ce41a82`: mig 068 gatherings (rooms, Quiet Shift hourly + start now, private goals + lanterns, drift away, Keep in touch → crew, `activity_runs`, `close-rooms` cron, `room:<id>` Realtime hint), edge fn `push-gathering`, `/gatherings` + `/gatherings/[room]`, crew list on `/cabin`, Gather tab. Verified on scratch stack gbcrew (623xx): 23 SQL test files, 147 vitest, tsc, lint, full desktop e2e + gatherings/cabin on 3 devices | Release after C2: deploy `push-gathering` → `db push` 068 → push client |
+| `~/Documents/glassbottles-crew` | `feat/v3-quiet-shift` | v3 **C3**, off `ce41a82`: mig 068 gatherings (rooms, Quiet Shift every :00/:30 UTC + start now, private goals + lanterns, drift away, Keep in touch → crew, `activity_runs`, `close-rooms` cron, `room:<id>` Realtime hint), edge fn `push-gathering`, `/gatherings` + `/gatherings/[room]`, crew list on `/cabin`, Gather tab. Verified on scratch stack gbcrew (623xx): 23 SQL test files, 147 vitest, tsc, lint, full desktop e2e + gatherings/cabin on 3 devices | Release after C2: deploy `push-gathering` → `db push` 068 → push client |
 | `~/Documents/glassbottles-harbour` | `fix/currents-polish` | `b7a9914`, local only: current picker under the text box, full-screen picker, theme survives tab/browser switch. Based on `a9bcf5a` | Rebase on `origin/test`, go-ahead, fast-forward test |
 | `~/Documents/glassbottles-shelf` | `fix/shelf-art` | **Uncommitted**, off `282d597`: Shelf renders real SailingSea + flat inline SVG shore, CSS planks | Verdict on look → rebase over currents-polish → release to test |
 | `~/Documents/glassbottles-ui` | `feat/harbour-ui` | `a9bcf5a`, released to test | Worktree can be removed |
@@ -77,7 +77,7 @@ Local `main` is stale (`12ed71f`); always branch from `origin/main`. v3 branches
 **v3 line** (AGENTS.md §7.8; one worktree per phase/wave, each prod step needs go-ahead)
 6. **C1** release remove-Harbour (066) to test.
 7. **C2** identity + Cabin (067, `ce41a82`): art verdict → release order: deploy `screen-bottle` → `db push` 067 → push client (AGENTS §6.4). Member gate rename (`is_keeper` → `is_member`) + new Dodo products.
-8. **C3** built (068, `feat/v3-quiet-shift`). Release order: deploy `push-gathering` (needs VAPID secrets, already set) → `db push` 068 → push client. Open: half-hour-offset zones (India) see hourly UTC shifts at :30.
+8. **C3** built (068, `feat/v3-quiet-shift`). Release order: deploy `push-gathering` (needs VAPID secrets, already set) → `db push` 068 → push client.
 9. **C4** letters + social battery + Crew wall + Driftwood wall.
 10. **C5** Deep Water, Sand Drawing, Chain Story; `screen-drawing` + live line screening; vvs room reports.
 11. **Waves 1–5** (get things done → meet people → play together → crew life → Cabin & seasons).
@@ -109,6 +109,8 @@ Local `main` is stale (`12ed71f`); always branch from `origin/main`. v3 branches
 
 Format: `- YYYY-MM-DD · topic · decision — where it's recorded`. Settled: don't re-ask.
 
+- 2026-12-12 · v3 C3/C4 · Shifts every :00 and :30 UTC (half-hour zones get their own hour); letters
+  ≤1,000 chars, 1 a day to each crewmate — memory `v3-25-features-decisions.md`
 - 2026-12-12 · v3 C3 · Quiet Shift goals private (room sees a lantern only); shifts every hour on the
   hour + "start one now" waking opted-in members; rooms up to 6; Keep in touch offered at the end of
   every shared activity to those who stayed, one-sided taps hidden, expire in 7 days —
@@ -133,6 +135,7 @@ Older decisions: see memory files listed in `MEMORY.md` (v2 Keeper, Shelf, no co
 
 Format: `- YYYY-MM-DD · branch · type(scope): subject — why/effect`
 
+- 2026-12-12 · feat/v3-quiet-shift · fix(gatherings): shifts start every half hour — half-hour timezones (India) get a shift on their own hour (068, unreleased)
 - 2026-12-12 · feat/v3-quiet-shift · feat(gatherings,db,functions): Quiet Shift rooms, lanterns and crew — C3: hourly + start-now rooms, private goals, drift away, Keep in touch → crew, activity_runs (mig 068; push-gathering)
 - 2026-12-12 · feat/v3-cabin · rebased onto the v3 docs: C2 is now ce41a82
 - 2026-12-12 · feat/check-rate-limit + feat/v3-remove-harbour · docs(plan): record v3 C2 commit 082be39 and its release order — status follows the Cabin session

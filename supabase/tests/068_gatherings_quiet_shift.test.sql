@@ -32,6 +32,10 @@ BEGIN
      OR has_function_privilege('authenticated', 'public.take_seat(uuid, uuid)', 'EXECUTE') THEN
     RAISE EXCEPTION 'BUG: clients can reach gathering tables or internals';
   END IF;
+  IF extract(minute FROM public.next_shift_start()) NOT IN (0, 30) OR extract(second FROM public.next_shift_start()) <> 0
+     OR public.next_shift_start() < now() - interval '10 minutes' OR public.next_shift_start() > now() + interval '30 minutes' THEN
+    RAISE EXCEPTION 'BUG: next shift %', public.next_shift_start();
+  END IF;
   IF NOT EXISTS (SELECT 1 FROM cron.job WHERE jobname = 'close-rooms') THEN
     RAISE EXCEPTION 'BUG: close-rooms not scheduled';
   END IF;

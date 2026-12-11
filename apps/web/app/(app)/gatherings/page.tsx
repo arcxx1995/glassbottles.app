@@ -19,7 +19,7 @@ import {
 } from '@/store/api/bottleApi'
 
 // Gatherings (v3, migration 068). For now one kind: the Quiet Shift. Shifts
-// start every hour on the hour; a member can also start one now, which wakes
+// start every :00 and :30 UTC; a member can also start one now, which wakes
 // members who asked to be told.
 
 const KEEPER_ON = process.env.NEXT_PUBLIC_KEEPER === 'on'

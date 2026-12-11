@@ -1,0 +1,145 @@
+# PLAN.md — glassbottles.app live status
+
+What is where, what's in flight, what's next. Rules and architecture live in `AGENTS.md`.
+
+**Update on every commit** (AGENTS.md §1): add a Commit log line, then fix any line below the commit made
+stale. A Claude Code hook blocks `git commit` until this file has changes. **Every product decision** goes
+into §6 Decisions the same session, even before code exists.
+
+> Snapshot as of **2026-12-12**. Lines: main (prod), test (v2), v3 (`feat/v3-*`, in build).
+
+---
+
+## 1. Environments right now
+
+| Env | Branch / tip | DB migrations applied | What users get |
+|---|---|---|---|
+| Prod `glassbottles.app` | `origin/main` = `0417b66` (PR #8 email redesign) | prod DB has **001–065** (v2 schema present, dormant for main) | v1 ritual: Sea, Inbox, Settings; live filter + crisis hold + rate limit (PR #5–#7); 18+ gate; email v2 |
+| Test `test.glassbottles.app` | `origin/test` = `0cde9b4` | same prod DB | full v2: Keeper (Dodo test mode), Shelf, currents, Atelier, Moby Dick, Harbour Kayak voyages (removed once v3 C1 ships) |
+| Admin `vvs.glassbottles.app` | `origin/test` | same prod DB | vvs console (065). Domain added in Vercel; **DNS CNAME not yet set** |
+| v3 (local only) | `feat/v3-remove-harbour` = `b6afe92` → `feat/v3-cabin` (uncommitted) | 066, 067 not applied anywhere but scratch stacks | nothing yet — C1 + C2 built locally |
+
+- Next free migration number: **068** (055–065 only on `test`; **066** = `feat/v3-remove-harbour`,
+  **067** = `feat/v3-cabin`, both unreleased; never reuse a number).
+- Edge functions deployed to prod project: check-message, screen-bottle, notify-receiver,
+  moderation-alert, push-notify (old version on purpose), spark, notify-kayak, notify-account.
+  `notify-kayak` gets deleted after 066 is live.
+- `app_settings.auto_suspend_on_strikes` = ON (until vvs cutover).
+
+---
+
+## 2. In flight
+
+| Worktree | Branch | State | Next step |
+|---|---|---|---|
+| `~/Documents/glassbottlesapp` | `feat/check-rate-limit` | `origin/main` is 3 ahead (PR #8). Branch has `5a861ac` consent button full width, `8aad5af` held-draft edit restores Seal & Throw (on test as `16bd1ff`/`0cde9b4`) + docs commit | Rebase onto `origin/main`, PR → main (needs go-ahead) |
+| `~/Documents/glassbottles-v3` | `feat/v3-remove-harbour` | v3 **C1**, local only, off `origin/test` `0cde9b4`: `d120e6d` client drops Harbour/Kayak, `b6afe92` mig 066, + docs commit. Verified on isolated stack gbv3 (593xx): tsc, lint, 143 vitest, 21 SQL tests, 36 Playwright desktop | Go-ahead → push test (client) → `db push` 066 → delete `notify-kayak` |
+| `~/Documents/glassbottles-cabin` | `feat/v3-cabin` | v3 **C2**, off `b6afe92`, **uncommitted** (another session): `/cabin`, `components/cabin`, `lib/avatar`, `lib/cabin`, mig 067 + test, `e2e/cabin.spec.ts`; edits to BottomNav, bottleApi, screen-bottle | Art verdict → finish → rebase on `feat/v3-remove-harbour` (picks up docs) → commit |
+| `~/Documents/glassbottles-harbour` | `fix/currents-polish` | `b7a9914`, local only: current picker under the text box, full-screen picker, theme survives tab/browser switch. Based on `a9bcf5a` | Rebase on `origin/test`, go-ahead, fast-forward test |
+| `~/Documents/glassbottles-shelf` | `fix/shelf-art` | **Uncommitted**, off `282d597`: Shelf renders real SailingSea + flat inline SVG shore, CSS planks | Verdict on look → rebase over currents-polish → release to test |
+| `~/Documents/glassbottles-ui` | `feat/harbour-ui` | `a9bcf5a`, released to test | Worktree can be removed |
+| `~/Documents/gb-email` | `feat/email-redesign` | merged as PR #8 | Worktree can be removed |
+
+Local `main` is stale (`12ed71f`); always branch from `origin/main`. v3 branches stack off `origin/test`.
+
+---
+
+## 3. Waiting on the user
+
+- [ ] **Verdict:** v3 Cabin + avatar art (review page https://claude.ai/artifact/5XjTPp6wfpytsxseptovYw).
+- [ ] **Go-ahead:** release v3 C1 (push client to test → `db push` 066 on the prod DB → delete `notify-kayak`).
+- [ ] **DNS:** CNAME `vvs` → `ae1e0c3fd09b73e1.vercel-dns-017.com` at Spaceship.
+- [ ] **Admin password:** the admin account is Google-only; vvs is password-only. Set one via
+      "Forgot password" on the main site (agents never set or handle it).
+- [ ] **Go-ahead:** PR `feat/check-rate-limit` → main (two moderation UI fixes to prod).
+- [ ] **Go-ahead:** release `fix/currents-polish` to test.
+- [ ] **Verdict:** Shelf art on `fix/shelf-art`.
+- [ ] **Go-ahead:** vvs live cutover (see Next #3).
+- [ ] **Dodo:** account is test-mode only; new v3 products ($4.99 / $39 / $79) not created; v2/v3 → main deferred.
+- [ ] **Decide:** fix or delete `.github/workflows/deploy.yml` (always fails, no `VERCEL_TOKEN`).
+
+---
+
+## 4. Next (ordered)
+
+**Main / v2 line**
+1. Ship the two moderation fixes to prod (rebase `feat/check-rate-limit` on `origin/main`, CI, PR, merge).
+2. Release `fix/currents-polish` to test; then `fix/shelf-art` on top.
+3. **vvs cutover to live**: port report UI + policies to main → move domain → set
+   `app_settings.auto_suspend_on_strikes = FALSE` → only then change the auto-suspend sentence in
+   guidelines and terms. Fold v3 report tabs (rooms, letters, drawings) into the same rework, and drop the
+   dormant Kayak tables then.
+4. Redeploy `push-notify` only after main has `/shelf` (new URL 404s on prod today).
+5. Optional: Supabase custom domain (e.g. `auth.glassbottles.app`) so Google consent stops showing
+   `supabase.co`; add the new redirect URI to GCP OAuth client.
+
+**v3 line** (AGENTS.md §7.8; one worktree per phase/wave, each prod step needs go-ahead)
+6. **C1** release remove-Harbour (066) to test.
+7. **C2** identity + Cabin (067): art verdict → finish → release. Member gate rename (`is_keeper` → `is_member`) + new Dodo products.
+8. **C3** Quiet Shift + gathering engine + slots/wake + Keep in touch → crew; start logging `activity_runs`.
+9. **C4** letters + social battery + Crew wall + Driftwood wall.
+10. **C5** Deep Water, Sand Drawing, Chain Story; `screen-drawing` + live line screening; vvs room reports.
+11. **Waves 1–5** (get things done → meet people → play together → crew life → Cabin & seasons).
+12. Free peek + anonymous gift membership + landing rewrite → v2/v3 → main merge once Dodo is live
+    (expected conflicts: terms, privacy, sign-up, ReceivedBottle, bottleApi, home; HeldNotice copy for
+    `minor` / `review`; prod needs Member + Dodo + VAPID env in Production scope).
+
+---
+
+## 5. Known issues / debt
+
+- `deploy.yml` GitHub workflow fails on every push (no secret); Vercel Git integration does the real deploy.
+- CI runs only on PRs to `main`; releases to `test` (and v3) get no CI — run checks locally.
+- `README.md` is from June 2026: mentions Framer Motion, WhatsApp, `/api/bottles/*` routes, migrations to 023.
+- Agent defs `bella.md`, `felix.md` (and others) still mention Framer Motion / WhatsApp.
+- `get_logbook` still returns `style` (unused by client) and hands it to ex-Keepers, against "lapse turns plain".
+- `.env.example` defaults `NEXT_PUBLIC_APP_URL` to the test URL.
+- Kayak tables stay dormant after 066 (065 admin functions read them); drop with the vvs rework.
+- `feat/v3-cabin` has no docs until it rebases onto `feat/v3-remove-harbour`; the commit hook skips it till then.
+- Privacy page on `origin/test` still names city capture until C1 ships.
+- e2e env-only flakes: `safety.spec:25` (phones), `moderation.spec` stub hang, `sparks.spec:24` without
+  edge-runtime, delivery/ripple on drifted local DB; `keeper.spec` needs Realtime in the scratch stack.
+- Shared local Supabase stack can lag — use an isolated scratch stack (v3 used `gbv3`, ports 593xx).
+- `.rtk/filters.toml` is untrusted (`rtk trust` to review) — RTK prints a warning on some commands.
+
+---
+
+## 6. Decisions (newest first)
+
+Format: `- YYYY-MM-DD · topic · decision — where it's recorded`. Settled: don't re-ask.
+
+- 2026-12-12 · docs · Docs live on both lines (main + v3); updated on every commit and every product
+  decision; §0 non-negotiables #1/#5/#6 rewritten for v3; v2 leftovers kept, Kayak items dropped —
+  memory `docs-on-every-commit.md`
+- 2026-12-12 · v3 C2 art · Cabin = wall view, teak default (driftwood + captain's brass = unlocks);
+  avatar = round badge, 8 species kept — memory `v3-25-features-decisions.md`
+- 2026-12-12 · v3 features · All 25 extra features approved, built in 5 waves after C1–C5; Founding $79;
+  crew cap 30 (5 first week); letters ≥1 h + "send slow"; one daily digest; drawings vision-screened,
+  fail-closed; Sensory Kit free — memory `v3-25-features-decisions.md`, spec `i-want-to-build-pure-riddle-…`
+- 2026-12-12 · v3 pivot · Members-only anonymous social for introverts/ADHD; bottle ritual stays free;
+  pseudonym + avatar + Cabin; crew via shared activity; slow letters; $4.99/mo · $39/yr; Harbour removed —
+  memory `v3-social-pivot-decisions.md`, spec `i-want-to-make-rippling-reef-…`
+
+Older decisions: see memory files listed in `MEMORY.md` (v2 Keeper, Shelf, no coins, seas & shapes, vvs).
+
+---
+
+## 7. Commit log (newest first)
+
+Format: `- YYYY-MM-DD · branch · type(scope): subject — why/effect`
+
+- 2026-12-12 · feat/v3-remove-harbour · docs: add living docs and commit hook to the v3 line — v3 commits now hook-enforced
+- 2026-12-12 · feat/check-rate-limit · docs: v3 pivot in AGENTS/PLAN/CLAUDE, decisions log, commit hook — §0 rewritten, §7.8 v3, PLAN Decisions section
+- 2026-12-12 · feat/v3-remove-harbour · feat(db): 066 brings the Harbour ashore — Kayak cron off, client RPCs dropped, cities erased (b6afe92, local)
+- 2026-12-12 · feat/v3-remove-harbour · feat(web): remove the Harbour and Kayak voyages from the app (d120e6d, local)
+- 2026-11-03 · feat/check-rate-limit · docs: add PLAN.md and AGENTS.md, rewrite CLAUDE.md, enforce docs-on-every-commit hook — one source of truth for agents; kitty retargeted to root docs
+- 2026-11-02 · feat/check-rate-limit · fix(moderation): editing a held draft restores Seal & Throw at once — verdicts keyed to judged text (test: 0cde9b4)
+- 2026-11-02 · feat/check-rate-limit · fix(consent): make the age-confirm button full width (test: 16bd1ff)
+- 2026-11-02 · test · feat(ui): centred page titles, full-screen Kayak screens, mast by the Build button (a9bcf5a)
+- 2026-11-02 · test · feat(vvs): log out + tab bar in view; password-only login; admin console for reports and blocks (282d597, 280b573, 86a42c9; mig 065)
+- 2026-11-02 · test · fix(harbour): address code review of Kayak voyages (4fab79f; mig 064)
+- 2026-11-01 · test · feat(harbour): Kayak voyages replace the daily twelve (252468c; mig 063)
+- 2026-10-25 · main · feat(moderation): rate-limit check-message to 60 checks per 10 min per user (PR #7; mig 054)
+- 2026-10-25 · main · fix(db): move audit additions from 052 into 053 (PR #6)
+- 2026-10-24/25 · main · live check-message filter, crisis held not delivered, audit fixes (PR #5; mig 052)
+- 2026-10-24 · main · fail-closed moderation, blocklist, queue, strikes, 18+ gate (PR #4; mig 051)

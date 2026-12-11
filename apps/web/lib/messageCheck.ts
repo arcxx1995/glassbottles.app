@@ -1,6 +1,6 @@
 import { createClient } from '@/lib/supabase/client'
 
-// The live filter, shared by the bottle editor and Kayak notes and comments.
+// The live filter used by the bottle editor.
 
 /** Why something can't be sent, by screen reason (check-message / 051). */
 export const HELD_COPY: Record<string, string> = {

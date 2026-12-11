@@ -26,7 +26,7 @@ export default function KeeperPlans({
   returnTo = 'settings',
   onBeforeCheckout,
 }: {
-  returnTo?: 'settings' | 'home' | 'harbour' | 'shelf'
+  returnTo?: 'settings' | 'home' | 'shelf'
   /** Stash anything the redirect to Dodo would lose (e.g. a half-written bottle). */
   onBeforeCheckout?: () => void
 }) {

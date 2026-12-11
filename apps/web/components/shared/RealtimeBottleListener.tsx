@@ -78,16 +78,10 @@ export default function RealtimeBottleListener() {
           // An admin decided something that concerns this person (065).
           dispatch(bottleApi.util.invalidateTags(['Notices']))
         })
-        .on('broadcast', { event: 'kayak_update' }, () => {
-          // A Kayak moved, or a note or comment got its verdict (063).
-          dispatch(bottleApi.util.invalidateTags(['Harbour', 'Kayak', 'Visit', 'Treasure']))
-        })
         .on('broadcast', { event: 'membership' }, () => {
-          // The Dodo webhook changed this user's Keeper membership (041). Kayaks
-          // need one (063), and so does seeing dressing (057).
-          dispatch(
-            bottleApi.util.invalidateTags(['Membership', 'Harbour', 'ReceivedBottles', 'BottleStatus', 'Future'])
-          )
+          // The Dodo webhook changed this user's Keeper membership (041); seeing
+          // dressing needs one (057).
+          dispatch(bottleApi.util.invalidateTags(['Membership', 'ReceivedBottles', 'BottleStatus', 'Future']))
         })
         .subscribe()
     }

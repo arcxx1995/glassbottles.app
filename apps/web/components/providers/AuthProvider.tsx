@@ -84,26 +84,6 @@ export default function AuthProvider({
         })
     }
 
-    // The city a Kayak's owner sees while it visits you (063). The route reads it
-    // from Vercel's IP header, for Keepers only, so a new Keeper shouldn't wait
-    // long: weekly once stored, daily until then. Per account, per device. These
-    // are single calls, not polling; failure just tries again next load.
-    const syncCity = (profile: Profile) => {
-      const key = `gb-city-next-check:${profile.id}`
-      if (Date.now() < Number(localStorage.getItem(key) ?? 0)) return
-      void fetch('/api/profile', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ refresh_city: true }),
-      })
-        .then(async (res) => {
-          if (!res.ok) return
-          const { stored } = (await res.json()) as { stored?: boolean }
-          localStorage.setItem(key, String(Date.now() + (stored ? 7 : 1) * 24 * 60 * 60 * 1000))
-        })
-        .catch(() => {})
-    }
-
     // ── 1. Bootstrap: restore session from cookie (no network round-trip) ────
     // getSession() reads the cookie synchronously — instant restore on reload.
     // Server-side security is covered by middleware calling getUser() on every
@@ -142,7 +122,6 @@ export default function AuthProvider({
       if (profile) {
         dispatch(setUser(profile))
         syncTimezone(profile)
-        syncCity(profile)
       }
     })()
 
@@ -175,7 +154,6 @@ export default function AuthProvider({
         if (profile) {
           dispatch(setUser(profile))
           syncTimezone(profile)
-          syncCity(profile)
         }
       }
     })

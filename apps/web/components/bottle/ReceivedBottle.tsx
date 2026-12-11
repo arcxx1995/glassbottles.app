@@ -241,7 +241,7 @@ export default function ReceivedBottle({ bottle, onReported }: ReceivedBottlePro
             <div className="flex items-center justify-between gap-3 border-t border-white/5 pt-2">
               <p role={blocked ? 'status' : undefined} className="font-ui text-xs text-sand/60">
                 {blocked === 'done'
-                  ? 'Blocked. You won’t get bottles or Kayaks from this person, and they won’t get yours.'
+                  ? 'Blocked. You won’t get bottles from this person, and they won’t get yours.'
                   : blocked === 'failed'
                     ? 'That didn’t go through. Try again.'
                     : 'Or block this sender. They aren’t told.'}

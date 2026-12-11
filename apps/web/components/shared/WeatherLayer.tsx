@@ -4,8 +4,8 @@ import { memo, useMemo, type CSSProperties } from 'react'
 import { useReducedMotion } from 'motion/react'
 import type { SeaWeather } from '@/lib/dressing'
 
-// A current's weather over the water, on the Sea, in the Harbour and in the
-// picker's mini seas. Plain CSS loops on small elements (globals.css), no canvas.
+// A current's weather over the water, on the Sea and in the picker's mini seas.
+// Plain CSS loops on small elements (globals.css), no canvas.
 // ponytail: fixed particle counts. Add a phone tier if real phones drop frames.
 
 interface Preset {

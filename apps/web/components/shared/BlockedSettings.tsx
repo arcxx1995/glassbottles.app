@@ -1,18 +1,18 @@
 'use client'
 
 import { useState } from 'react'
-import { useUnblockAllKayaksMutation } from '@/store/api/bottleApi'
+import { useUnblockAllMutation } from '@/store/api/bottleApi'
 
-// Settings → Blocks (063, 065: bottles too). People have no names to list, so
+// Settings → Blocks (063, 065). People have no names to list, so
 // undoing is all or nothing.
-export default function HarbourSettings() {
-  const [unblock, { isLoading }] = useUnblockAllKayaksMutation()
+export default function BlockedSettings() {
+  const [unblock, { isLoading }] = useUnblockAllMutation()
   const [done, setDone] = useState<number | null>(null)
   return (
     <div className="flex items-center justify-between gap-3 px-4 py-3">
       <span className="font-ui text-sm text-sand/70">
         {done === null
-          ? 'Bottles and Kayaks from people you’ve blocked stay away from you.'
+          ? 'Bottles from people you’ve blocked stay away from you.'
           : done === 0
             ? 'You haven’t blocked anyone.'
             : `Unblocked ${done}.`}

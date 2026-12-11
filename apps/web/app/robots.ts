@@ -18,7 +18,6 @@ export default function robots(): MetadataRoute.Robots {
         '/shot/',
         '/preview/',
         '/sea',
-        '/harbour',
         '/shelf',
         '/inbox',
         '/settings',

@@ -3,8 +3,6 @@ import { createClient } from '@/lib/supabase/client'
 import type { Bottle, DailyQuota, ReportReason } from '@/types'
 import type { AtelierPiece, BottleStyle, Weather } from '@/lib/dressing'
 import { hasAccess } from '@/lib/keeper'
-import type { GemRef, Harbour, KayakDetail, KayakVisit, TreasureItem } from '@/lib/harbour'
-import type { KayakLook } from '@/lib/kayakLook'
 
 /** Lightweight shape for floating bottles — only what the sea renders.
  *  No message/receiver fields leak; just id (key) and day_key (date label). */
@@ -108,8 +106,8 @@ export interface AccountNotice {
   at: string
 }
 
-/** Every Kayak call: one Supabase RPC, with its error message as the error. */
-async function kayakRpc<T>(fn: string, args?: Record<string, unknown>) {
+/** One Supabase RPC, with its error message as the error. */
+async function rpc<T>(fn: string, args?: Record<string, unknown>) {
   const { data, error } = await createClient().rpc(fn, args)
   if (error) return { error: { status: 'CUSTOM_ERROR' as const, error: error.message } }
   return { data: data as T }
@@ -118,7 +116,7 @@ async function kayakRpc<T>(fn: string, args?: Record<string, unknown>) {
 export const bottleApi = createApi({
   reducerPath: 'bottleApi',
   baseQuery: fetchBaseQuery({ baseUrl: '/api' }),
-  tagTypes: ['BottleStatus', 'ReceivedBottles', 'BottleCount', 'Membership', 'Future', 'Harbour', 'Kayak', 'Visit', 'Treasure', 'Notices'],
+  tagTypes: ['BottleStatus', 'ReceivedBottles', 'BottleCount', 'Membership', 'Future', 'Notices'],
   endpoints: (builder) => ({
     // Reads go straight to Supabase via SECURITY DEFINER RPCs (migration 014) —
     // no Vercel Function in the path, so polling costs zero compute. The RPCs
@@ -493,90 +491,20 @@ export const bottleApi = createApi({
       providesTags: ['Membership'],
     }),
 
-    // The Harbour (063). Supabase-direct RPCs, refreshed by the 'kayak_update'
-    // broadcast, so nothing here polls. Errors carry the RPC's message
-    // ('keeper_only', 'at_sea', 'content_not_allowed', ...).
-    getHarbour: builder.query<Harbour, void>({
-      queryFn: () => kayakRpc<Harbour>('get_harbour'),
-      providesTags: ['Harbour'],
-    }),
-    getKayak: builder.query<KayakDetail, string>({
-      queryFn: (id) => kayakRpc<KayakDetail>('get_kayak', { p_id: id }),
-      providesTags: ['Kayak'],
-    }),
-    getVisit: builder.query<KayakVisit, string>({
-      queryFn: (id) => kayakRpc<KayakVisit>('get_visit', { p_visit: id }),
-      providesTags: ['Visit'],
-    }),
-    getTreasure: builder.query<TreasureItem[], void>({
-      queryFn: () => kayakRpc<TreasureItem[]>('get_treasure'),
-      providesTags: ['Treasure'],
-    }),
-    saveKayakLook: builder.mutation<string, { id: string | null; look: KayakLook }>({
-      queryFn: ({ id, look }) => kayakRpc<string>('save_kayak_look', { p_id: id, p_look: look }),
-      invalidatesTags: ['Harbour', 'Kayak'],
-    }),
-    deleteKayak: builder.mutation<boolean, string>({
-      queryFn: (id) => kayakRpc<boolean>('delete_kayak', { p_id: id }),
-      invalidatesTags: ['Harbour'],
-    }),
-    loadGems: builder.mutation<GemRef[], { kayak: string; count: number }>({
-      queryFn: ({ kayak, count }) => kayakRpc<GemRef[]>('load_gems', { p_kayak: kayak, p_count: count }),
-      invalidatesTags: ['Harbour', 'Kayak'],
-    }),
-    unloadGem: builder.mutation<boolean, { kayak: string; gem: string }>({
-      queryFn: ({ kayak, gem }) => kayakRpc<boolean>('unload_gem', { p_kayak: kayak, p_gem: gem }),
-      invalidatesTags: ['Harbour', 'Kayak'],
-    }),
-    launchKayak: builder.mutation<string, { kayak: string; note: string }>({
-      queryFn: ({ kayak, note }) => kayakRpc<string>('launch_kayak', { p_kayak: kayak, p_note: note }),
-      invalidatesTags: ['Harbour', 'Kayak'],
-    }),
-    editNote: builder.mutation<boolean, { kayak: string; note: string }>({
-      queryFn: ({ kayak, note }) => kayakRpc<boolean>('edit_note', { p_kayak: kayak, p_note: note }),
-      invalidatesTags: ['Kayak'],
-    }),
-    recallKayak: builder.mutation<boolean, string>({
-      queryFn: (kayak) => kayakRpc<boolean>('recall_kayak', { p_kayak: kayak }),
-      invalidatesTags: ['Harbour', 'Kayak'],
-    }),
-    leaveComment: builder.mutation<boolean, { visit: string; gem: string; body: string }>({
-      queryFn: ({ visit, gem, body }) => kayakRpc<boolean>('leave_comment', { p_visit: visit, p_gem: gem, p_body: body }),
-      invalidatesTags: ['Harbour', 'Treasure'],
-    }),
-    waveOn: builder.mutation<boolean, string>({
-      queryFn: (visit) => kayakRpc<boolean>('wave_on', { p_visit: visit }),
-      invalidatesTags: ['Harbour'],
-    }),
-    reportNote: builder.mutation<boolean, { visit: string; reason: ReportReason }>({
-      queryFn: ({ visit, reason }) => kayakRpc<boolean>('report_note', { p_visit: visit, p_reason: reason }),
-      invalidatesTags: ['Harbour'],
-    }),
-    reportComment: builder.mutation<boolean, { comment: string; reason: ReportReason }>({
-      queryFn: ({ comment, reason }) => kayakRpc<boolean>('report_comment', { p_comment: comment, p_reason: reason }),
-      invalidatesTags: ['Visit', 'Kayak'],
-    }),
-    blockVisit: builder.mutation<boolean, string>({
-      queryFn: (visit) => kayakRpc<boolean>('block_visit', { p_visit: visit }),
-      invalidatesTags: ['Harbour'],
-    }),
     blockBottleSender: builder.mutation<boolean, string>({
-      queryFn: (bottle) => kayakRpc<boolean>('block_bottle_sender', { p_bottle_id: bottle }),
+      queryFn: (bottle) => rpc<boolean>('block_bottle_sender', { p_bottle_id: bottle }),
     }),
     getMyNotices: builder.query<AccountNotice[], void>({
-      queryFn: () => kayakRpc<AccountNotice[]>('my_notices'),
+      queryFn: () => rpc<AccountNotice[]>('my_notices'),
       providesTags: ['Notices'],
     }),
     ackNotice: builder.mutation<boolean, string>({
-      queryFn: (id) => kayakRpc<boolean>('ack_notice', { p_id: id }),
+      queryFn: (id) => rpc<boolean>('ack_notice', { p_id: id }),
       invalidatesTags: ['Notices'],
     }),
-    unblockAllKayaks: builder.mutation<number, void>({
-      queryFn: () => kayakRpc<number>('unblock_all_kayaks'),
-    }),
-    ackKayakNotice: builder.mutation<boolean, { kind: 'note' | 'comment'; id: string }>({
-      queryFn: ({ kind, id }) => kayakRpc<boolean>('ack_kayak_notice', { p_kind: kind, p_id: id }),
-      invalidatesTags: ['Harbour'],
+    // Bottle blocks live in kayak_blocks (063); the name outlived the Harbour.
+    unblockAll: builder.mutation<number, void>({
+      queryFn: () => rpc<number>('unblock_all_kayaks'),
     }),
   }),
 })
@@ -600,25 +528,8 @@ export const {
   useSendFutureBottleMutation,
   useMarkFutureReadMutation,
   useSpotWhaleMutation,
-  useGetHarbourQuery,
-  useGetKayakQuery,
-  useGetVisitQuery,
-  useGetTreasureQuery,
-  useSaveKayakLookMutation,
-  useDeleteKayakMutation,
-  useLoadGemsMutation,
-  useUnloadGemMutation,
-  useLaunchKayakMutation,
-  useEditNoteMutation,
-  useRecallKayakMutation,
-  useLeaveCommentMutation,
-  useWaveOnMutation,
-  useReportNoteMutation,
-  useReportCommentMutation,
-  useBlockVisitMutation,
-  useUnblockAllKayaksMutation,
+  useUnblockAllMutation,
   useBlockBottleSenderMutation,
   useGetMyNoticesQuery,
   useAckNoticeMutation,
-  useAckKayakNoticeMutation,
 } = bottleApi

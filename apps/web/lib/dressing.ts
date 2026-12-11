@@ -177,8 +177,6 @@ export interface SeaTheme {
   weather: SeaWeather
   /** Lightning in the clouds. Only the unsettled seas have it. */
   storm: boolean
-  /** The Harbour's water at full daylight (lib/harbour.ts currentLight). */
-  water: { deep: string; shallow: string }
 }
 
 export const CURRENT_INFO: Record<CurrentId, { name: string; blurb: string; sea: SeaTheme }> = {
@@ -193,7 +191,6 @@ export const CURRENT_INFO: Record<CurrentId, { name: string; blurb: string; sea:
       objects: 'hue-rotate(25deg) brightness(0.75)',
       weather: 'stars',
       storm: false,
-      water: { deep: '#0C1045', shallow: '#3A46B5' },
     },
   },
   quiet_wins: {
@@ -207,7 +204,6 @@ export const CURRENT_INFO: Record<CurrentId, { name: string; blurb: string; sea:
       objects: 'sepia(0.35) brightness(0.92)',
       weather: 'motes',
       storm: false,
-      water: { deep: '#274459', shallow: '#8FA08A' },
     },
   },
   heavy_water: {
@@ -221,7 +217,6 @@ export const CURRENT_INFO: Record<CurrentId, { name: string; blurb: string; sea:
       objects: 'grayscale(0.6) brightness(0.72)',
       weather: 'fog',
       storm: true,
-      water: { deep: '#1E2A35', shallow: '#5F7687' },
     },
   },
   busy_minds: {
@@ -235,7 +230,6 @@ export const CURRENT_INFO: Record<CurrentId, { name: string; blurb: string; sea:
       objects: 'hue-rotate(-10deg) saturate(1.1)',
       weather: 'fireflies',
       storm: true,
-      water: { deep: '#134A6B', shallow: '#2FA3A8' },
     },
   },
   first_snow: {
@@ -249,7 +243,6 @@ export const CURRENT_INFO: Record<CurrentId, { name: string; blurb: string; sea:
       objects: 'grayscale(0.4) brightness(1.15)',
       weather: 'snow',
       storm: false,
-      water: { deep: '#38617F', shallow: '#B9D6E4' },
     },
   },
   soft_rain: {
@@ -263,7 +256,6 @@ export const CURRENT_INFO: Record<CurrentId, { name: string; blurb: string; sea:
       objects: 'grayscale(0.45) brightness(0.8)',
       weather: 'rain',
       storm: true,
-      water: { deep: '#1F3F47', shallow: '#5E9498' },
     },
   },
   first_light: {
@@ -277,7 +269,6 @@ export const CURRENT_INFO: Record<CurrentId, { name: string; blurb: string; sea:
       objects: 'sepia(0.25) hue-rotate(-15deg) brightness(0.95)',
       weather: 'petals',
       storm: false,
-      water: { deep: '#4A4468', shallow: '#E2AFA6' },
     },
   },
   amber_fall: {
@@ -291,7 +282,6 @@ export const CURRENT_INFO: Record<CurrentId, { name: string; blurb: string; sea:
       objects: 'sepia(0.55) brightness(0.88)',
       weather: 'leaves',
       storm: false,
-      water: { deep: '#3F3A26', shallow: '#B58A47' },
     },
   },
 }

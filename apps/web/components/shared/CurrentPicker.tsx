@@ -19,7 +19,7 @@ const OPEN_SEA = {
 }
 
 // Your current (042): a name your bottles carry. For Keepers it also paints the
-// Sea, the Harbour and the app's chrome (AppShell).
+// Sea and the app's chrome (AppShell).
 export default function CurrentPicker({ isKeeper }: { isKeeper: boolean }) {
   const dispatch = useAppDispatch()
   const user = useAppSelector(selectUser)
@@ -71,7 +71,7 @@ export default function CurrentPicker({ isKeeper }: { isKeeper: boolean }) {
           <Sheet title="Your current" onClose={() => setOpen(false)}>
             <p className="mb-3 font-ui text-sm leading-relaxed text-sand/60">
               Your bottles carry its name.{' '}
-              {isKeeper ? 'The Sea and the Harbour wear it.' : 'Keepers see the Sea and the Harbour wear it.'}
+              {isKeeper ? 'The Sea wears it.' : 'Keepers see the Sea wear it.'}
             </p>
             {error && (
               <p role="alert" className="mb-3 font-ui text-sm text-coral">

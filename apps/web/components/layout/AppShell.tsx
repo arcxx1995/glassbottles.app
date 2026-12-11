@@ -10,7 +10,6 @@ import { selectUser } from '@/store/authSlice'
 import { useGetKeeperQuery } from '@/store/api/bottleApi'
 import BottomNav from './BottomNav'
 import AccountNotices from '@/components/shared/AccountNotices'
-import { cn } from '@/lib/utils'
 
 export const CURRENT_KEY = 'gb:current'
 const KEEPER_ON = process.env.NEXT_PUBLIC_KEEPER === 'on'
@@ -73,10 +72,8 @@ export default function AppShell({
   const [titleSlot, setTitleSlot] = useState<HTMLElement | null>(null)
   useViewTransitionSettle()
   useCurrentTheme()
-  // The Sea and the Harbour paint their own full-screen water.
-  const ownWater = path === '/sea' || path === '/harbour' || path.startsWith('/harbour/')
-  // A Kayak's own screens take the whole screen and bring their own close button.
-  const immersive = path.startsWith('/harbour/kayak/')
+  // The Sea paints its own full-screen water.
+  const ownWater = path === '/sea'
   return (
     <SlotContext.Provider value={slot}>
     <TitleContext.Provider value={titleSlot}>
@@ -92,23 +89,21 @@ export default function AppShell({
         {!ownWater && <div className="print:hidden"><WaveBackground /></div>}
         {/* The wordmark, in the same place on every page; pages start below
             it with pt-14. Own layer in route transitions, like the nav. */}
-        {!immersive && (
-          <header
-            className="print:hidden pointer-events-none fixed inset-x-0 top-0 z-40 pt-safe"
-            style={{ viewTransitionName: 'app-header' }}
-          >
-            <div className="relative flex h-14 items-center gap-2.5 px-3 min-[360px]:px-5">
-              <p className="shrink-0 font-display text-[15px] tracking-tight text-sand min-[360px]:text-lg sm:text-2xl">glassbottles</p>
-              <div ref={setSlot} className="flex min-w-0 flex-1 items-center justify-end gap-2" />
-              <div ref={setTitleSlot} className="absolute left-1/2 top-2 -translate-x-1/2" />
-            </div>
-          </header>
-        )}
-        <main className={cn('relative z-10 overflow-hidden pt-safe print:h-auto print:overflow-visible', immersive ? 'h-[100svh]' : 'h-app-main')}>
+        <header
+          className="print:hidden pointer-events-none fixed inset-x-0 top-0 z-40 pt-safe"
+          style={{ viewTransitionName: 'app-header' }}
+        >
+          <div className="relative flex h-14 items-center gap-2.5 px-3 min-[360px]:px-5">
+            <p className="shrink-0 font-display text-[15px] tracking-tight text-sand min-[360px]:text-lg sm:text-2xl">glassbottles</p>
+            <div ref={setSlot} className="flex min-w-0 flex-1 items-center justify-end gap-2" />
+            <div ref={setTitleSlot} className="absolute left-1/2 top-2 -translate-x-1/2" />
+          </div>
+        </header>
+        <main className={'relative z-10 h-app-main overflow-hidden pt-safe print:h-auto print:overflow-visible'}>
           {children}
         </main>
         <AccountNotices />
-        {!immersive && <BottomNav />}
+        <BottomNav />
       </div>
     </TitleContext.Provider>
     </SlotContext.Provider>

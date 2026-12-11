@@ -3,15 +3,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import { AnimatePresence, motion } from 'motion/react'
-import { LogOut, Sailboat, Settings, UserRound } from 'lucide-react'
+import { LogOut, Settings, UserRound } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { signOut } from '@/lib/signOut'
 import { spring, springMove } from '@/components/ui/springs'
 
-const KEEPER_ON = process.env.NEXT_PUBLIC_KEEPER === 'on'
-
-// The nav's last tab: a small menu rising from it — your treasure room, Settings,
-// and log out. (Your current lives on the Sea: CurrentPicker.)
+// The nav's last tab: a small menu rising from it — Settings and log out.
+// (Your current lives on the Sea: CurrentPicker.)
 export default function YouMenu() {
   const pathname = usePathname()
   const router = useRouter()
@@ -82,20 +80,8 @@ export default function YouMenu() {
             // blur sees nothing behind it, so the page showed through.
             className="absolute bottom-[calc(100%+0.9rem)] right-0 w-60 rounded-3xl border border-white/10 bg-ocean-mid/[0.97] p-1.5 shadow-[0_18px_40px_rgba(0,0,0,0.45)]"
           >
-            {KEEPER_ON && (
-              <button
-                ref={firstItem}
-                type="button"
-                role="menuitem"
-                className={item}
-                onClick={pick(() => router.push('/harbour/treasure'))}
-              >
-                <Sailboat size={17} strokeWidth={1.5} className="text-seafoam" aria-hidden="true" />
-                Treasure room
-              </button>
-            )}
             <button
-              ref={KEEPER_ON ? undefined : firstItem}
+              ref={firstItem}
               type="button"
               role="menuitem"
               className={item}

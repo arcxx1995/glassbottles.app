@@ -159,12 +159,10 @@ export const config = {
      *   - /favicon.ico
      */
     '/sea',
-    '/harbour',
     '/shelf',
     '/inbox',
     '/settings',
     '/sea/:path*',
-    '/harbour/:path*',
     '/shelf/:path*',
     '/inbox/:path*',
     '/settings/:path*',

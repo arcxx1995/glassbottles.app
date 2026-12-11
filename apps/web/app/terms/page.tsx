@@ -59,15 +59,6 @@ export default function TermsPage() {
               Keeper extras stop. Rejoining brings the looks back.
             </li>
             <li>
-              Kayaks and their gems are part of Keeper. Gems have no monetary value and can&rsquo;t
-              be bought, sold or traded. The monthly allowance doesn&rsquo;t roll over; a free trial
-              has a smaller one.
-            </li>
-            <li>
-              Three days after a membership ends, Kayaks at sea sail home and must be launched
-              again. Gems you&rsquo;ve kept stay in your treasure room.
-            </li>
-            <li>
               If we close your account for breaking these terms, any renewing membership is
               cancelled. Fees already paid aren&rsquo;t refunded automatically; write to us if you
               think that&rsquo;s wrong.

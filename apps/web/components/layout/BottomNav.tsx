@@ -2,7 +2,7 @@
 
 import { usePathname } from 'next/navigation'
 import { AnimatePresence, motion } from 'motion/react'
-import { Anchor, Milk, Sailboat } from 'lucide-react'
+import { Anchor, Milk } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useAppSelector } from '@/store'
 import { selectUser } from '@/store/authSlice'
@@ -28,10 +28,6 @@ export default function BottomNav() {
   const unreadCount = bottles?.filter((b) => !b.is_read).length ?? 0
   const NAV_ITEMS = [
     { href: '/sea', label: 'Sea', Icon: Anchor, badge: 0 },
-    // Hidden while Keeper is off: Kayaks need a membership to build (063).
-    ...(process.env.NEXT_PUBLIC_KEEPER === 'on'
-      ? [{ href: '/harbour', label: 'Harbour', Icon: Sailboat, badge: 0 } as const]
-      : []),
     { href: '/shelf', label: 'Shelf', Icon: Milk, badge: unreadCount },
   ] as const
 

@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test'
 import { admin, expectPath, makeUser, signIn } from './helpers'
 
-// The You tab: a menu with Settings and log out (and, when Keeper is on,
-// your handle and kayak). Your current is picked from the Sea's header.
+// The You tab: a menu with Settings and log out.
+// Your current is picked from the Sea's header.
 
 test('the Sea sets your current; the You menu opens Settings and logs out', async ({ page }) => {
   const u = await makeUser('you-menu')

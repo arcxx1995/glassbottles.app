@@ -22,7 +22,7 @@ import { selectUser, setUser } from '@/store/authSlice'
 import type { Profile } from '@/types'
 import KeeperCard from '@/components/keeper/KeeperCard'
 import { signOut } from '@/lib/signOut'
-import HarbourSettings from '@/components/harbour/HarbourSettings'
+import BlockedSettings from '@/components/shared/BlockedSettings'
 import { disablePush, enablePush, getPushState, type PushState } from '@/lib/push'
 
 // ─── Animation helpers ────────────────────────────────────────────────────────
@@ -732,7 +732,7 @@ export default function SettingsPage() {
           <motion.section {...staggerItem(4)}>
             <SectionLabel>People you&rsquo;ve blocked</SectionLabel>
             <div className={CARD}>
-              <HarbourSettings />
+              <BlockedSettings />
             </div>
           </motion.section>
         )}

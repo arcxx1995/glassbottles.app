@@ -139,6 +139,7 @@ Older decisions: see memory files listed in `MEMORY.md` (v2 Keeper, Shelf, no co
 
 Format: `- YYYY-MM-DD · branch · type(scope): subject — why/effect`
 
+- 2026-12-12 · feat/v3-play · chore: drop a committed __pycache__ file, ignore __pycache__/
 - 2026-12-12 · feat/v3-play · feat(gatherings,db,functions): activity tables and Deep Water — C5a: find/open tables, waiting + Begin, 1:1 card turns, screened answers (mig 070; screen-bottle + push-gathering)
 - 2026-12-12 · feat/v3-letters · docs(plan): v3 C4 released to test (94c4086), 069 in prod DB, screen-bottle redeployed; C5 decisions
 - 2026-12-12 · feat/v3-letters · feat(letters,db,functions): crew letters, social battery, Crew wall and Driftwood wall — C4 (mig 069; screen-bottle screens letters + driftwood)

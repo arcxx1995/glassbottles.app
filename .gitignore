@@ -49,3 +49,6 @@ data/state_store.db/
 
 # Scratch copies of auth email templates for dashboard paste (source: supabase/templates/)
 email-paste/
+
+# Python bytecode (seed-data scripts)
+__pycache__/

@@ -14,14 +14,14 @@ into §6 Decisions the same session, even before code exists.
 
 | Env | Branch / tip | DB migrations applied | What users get |
 |---|---|---|---|
-| Prod `glassbottles.app` | `origin/main` = `0417b66` (PR #8 email redesign) | prod DB has **001–072** (v2 + v3 schema present, dormant for main) | v1 ritual: Sea, Inbox, Settings; live filter + crisis hold + rate limit (PR #5–#7); 18+ gate; email v2 |
-| Test `test.glassbottles.app` | `origin/test` = `4416127` (v3 C1–C5, released 2026-12-12) | same prod DB | v2 (Keeper, Shelf, currents, Atelier, Moby Dick) + v3 Cabin, Gather (Quiet Shift, Deep Water, Chain Story, Sand Drawing), crew, letters, battery, walls, keepsakes. Harbour removed |
+| Prod `glassbottles.app` | `origin/main` = `0417b66` (PR #8 email redesign) | prod DB has **001–073** (v2 + v3 schema present, dormant for main) | v1 ritual: Sea, Inbox, Settings; live filter + crisis hold + rate limit (PR #5–#7); 18+ gate; email v2 |
+| Test `test.glassbottles.app` | `origin/test` = `13b0054` (v3 C1–C5 + Wave 1, released 2026-12-12) | same prod DB | v2 (Keeper, Shelf, currents, Atelier, Moby Dick) + v3 Cabin, Gather (Quiet Shift, Deep Water, Chain Story, Sand Drawing), crew, letters, battery, walls, keepsakes, Sensory Kit, Barometer, Untangler, Tidy Tide, Routines. Harbour removed |
 | Admin `vvs.glassbottles.app` | `origin/test` | same prod DB | vvs console (065). DNS CNAME resolves (seen 2026-12-12); login page redirects as expected |
 
-- Next free migration number: **075** (055–072 on `test` + prod DB; **073** = `feat/v3-wave1`, unreleased; **074** = `feat/v3-landing` founding interest, unreleased; never reuse a number).
+- Next free migration number: **075** (055–073 on `test` + prod DB; **074** = `feat/v3-landing` founding interest, unreleased; never reuse a number).
 - Edge functions deployed to prod project: check-message, screen-bottle (v3: + Cabin notes, 2026-12-12),
   notify-receiver, moderation-alert, push-notify (old version on purpose), spark, notify-kayak,
-  notify-account, push-gathering (v3, 2026-12-12), screen-drawing (v3 C5, 2026-12-12). `notify-kayak` is dormant: delete on go-ahead.
+  notify-account, push-gathering (v3, 2026-12-12), screen-drawing (v3 C5, 2026-12-12), untangle (v3 Wave 1, 2026-12-12). `notify-kayak` is dormant: delete on go-ahead.
 - `app_settings.auto_suspend_on_strikes` = ON (until vvs cutover).
 
 ---
@@ -33,7 +33,7 @@ into §6 Decisions the same session, even before code exists.
 | `~/Documents/glassbottlesapp` | `feat/check-rate-limit` | `origin/main` is 3 ahead (PR #8). Branch has `5a861ac` consent button full width, `8aad5af` held-draft edit restores Seal & Throw (on test as `16bd1ff`/`0cde9b4`) + docs commit | Rebase onto `origin/main`, PR → main (needs go-ahead) |
 | `~/Documents/glassbottles-v3` | `feat/v3-remove-harbour` | v3 **C1**, local only, off `origin/test` `0cde9b4`: `d120e6d` client drops Harbour/Kayak, `b6afe92` mig 066, + docs commit. Verified on isolated stack gbv3 (593xx): tsc, lint, 143 vitest, 21 SQL tests, 36 Playwright desktop | Go-ahead → push test (client) → `db push` 066 → delete `notify-kayak` |
 | `~/Documents/glassbottles-cabin` | `feat/v3-cabin` | v3 **C2**, rebased on `feat/v3-remove-harbour` docs: `ce41a82` (was `082be39`) Cabin with alias, avatar, pinned note — `/cabin`, `components/cabin`, `lib/avatar`, `lib/cabin`, mig 067 + test, `e2e/cabin.spec.ts`, screen-bottle screens Cabin notes | Release after C1 |
-| `~/Documents/glassbottles-wave1` | `feat/v3-wave1` | v3 **Wave 1**, off `778b3a4`: Sensory Kit (free, browser-only: reading font, text size, low stimulus, read-aloud, sea sounds), mig 073 (Barometer, Task Untangler + edge fn `untangle`, Tidy Tide, Anchor Routines with reminders; NULL-safe 067 checks). Verified on scratch `gbwave1` (653xx, `~/Documents/.gb-scratch`): 28 SQL files, 157 vitest, tsc, lint, wave1/deep/gatherings on 3 devices, full desktop e2e 68 + gatherings re-run | Go-ahead → deploy `untangle`, `push-gathering` → `db push` 073 → ff test |
+| `~/Documents/glassbottles-wave1` | `feat/v3-wave1` | v3 **Wave 1**, off `778b3a4`: Sensory Kit (free, browser-only: reading font, text size, low stimulus, read-aloud, sea sounds), mig 073 (Barometer, Task Untangler + edge fn `untangle`, Tidy Tide, Anchor Routines with reminders; NULL-safe 067 checks). Verified on scratch `gbwave1` (653xx, `~/Documents/.gb-scratch`): 28 SQL files, 157 vitest, tsc, lint, wave1/deep/gatherings on 3 devices, full desktop e2e 68 + gatherings re-run | **Released to test 2026-12-12** (untangle + push-gathering deployed, 073 in prod DB, test = `13b0054`). Live check passed: a real untangle (7 steps), tick saved, delete |
 | `~/Documents/glassbottles-play` | `feat/v3-play` | v3 **C5a**, off `e851c5f`: mig 070 tables (find/open, wait ≤15 min, begin when full or on Begin), Deep Water (200-card deck, turns, answers screened via `room_lines`), `wake_members` shared, `stayed()` needs a real end; lobby card, waiting table, Deep Water room, `KeepInTouch` component; push-gathering + screen-bottle updated. Verified on scratch gbplay (643xx): 25 SQL files, 147 vitest, tsc, lint, full desktop e2e 62 passed, deep-water/gatherings/letters/cabin on 3 devices + **C5b** mig 071 Chain Story (turns, openers, keepsakes in Cabin) + Sand prompts; 26 SQL files, full desktop e2e 63 passed, chain/deep/gatherings on 3 devices + **C5c** mig 072 Sand Drawing (live strokes, undo, drawings vision-screened by new edge fn `screen-drawing`, keepsakes); 27 SQL files, 151 vitest, full desktop e2e 64 passed, sand/chain/deep on 3 devices | **Released to test 2026-12-12** (3 functions deployed, 070–072 in prod DB, test = `4416127`). Next: Wave 1 |
 | `~/Documents/glassbottles-letters` | `feat/v3-letters` | v3 **C4**, off `2de5b74`: mig 069 letters (crew-only, ≤1,000 chars, 1/day per crewmate, ≥1 h or slow = their 8 am, no receipts), social battery (Half again at local 6 am), Crew wall (pick ≤8), Driftwood wall (1 line/week), crew Cabin visits, reports → `user_reports`; `/letters`, `/letters/[member]`, `/cabin/[member]`, Cabin tab badge. Verified on scratch stack gbletters (633xx): 24 SQL test files, 147 vitest, tsc, lint, letters/gatherings/cabin specs on 3 devices, full desktop e2e (2 load/race failures fixed and re-run green) | **Released to test 2026-12-12** (screen-bottle redeployed, 069 in prod DB, test = `94c4086`) |
 | `~/Documents/glassbottles-crew` | `feat/v3-quiet-shift` | v3 **C3**, off `ce41a82`: mig 068 gatherings (rooms, Quiet Shift every :00/:30 UTC + start now, private goals + lanterns, drift away, Keep in touch → crew, `activity_runs`, `close-rooms` cron, `room:<id>` Realtime hint), edge fn `push-gathering`, `/gatherings` + `/gatherings/[room]`, crew list on `/cabin`, Gather tab. Verified on scratch stack gbcrew (623xx): 23 SQL test files, 147 vitest, tsc, lint, full desktop e2e + gatherings/cabin on 3 devices | Release after C2: deploy `push-gathering` → `db push` 068 → push client |
@@ -48,7 +48,6 @@ Local `main` is stale (`12ed71f`); always branch from `origin/main`. v3 branches
 
 ## 3. Waiting on the user
 
-- [ ] **Go-ahead:** release v3 Wave 1 to test: deploy `untangle` + `push-gathering` → `db push` 073 → ff test.
 - [ ] **Go-ahead:** delete the dormant `notify-kayak` edge function (066 is live; nothing calls it).
 - [ ] **Admin password:** the admin account is Google-only; vvs is password-only. Set one via
       "Forgot password" on the main site (agents never set or handle it).
@@ -99,7 +98,8 @@ Local `main` is stale (`12ed71f`); always branch from `origin/main`. v3 branches
 - `screen-drawing` (resvg + vision model) is untested end to end: no Deno or edge runtime locally. Check one real drawing on test after release.
 - Cabin page is long (battery, weather, letters, crew, walls, keepsakes): group into a "Today" card later.
 - Sensory Kit prefs are per device (localStorage); sync via `member_profiles` if asked.
-- `untangle` edge function untested end to end locally (no Deno); check one real untangle on test after release.
+- Untangler cap counts saved rows, so deleting one gives the allowance back (unlimited model calls by delete-and-repeat). Fix in the next migration with a per-day usage count.
+- Untangler's first step isn't always a two-minute starter (live: "Clear all items from the counters"); tune the prompt.
 - Letters have no push or email yet; members see them on the Cabin tab badge (digest = Wave 2).
 - SQL tests after an e2e run on the same DB: `042_bottle_dressing` trips the 24 h timezone guard on e2e users — `supabase db reset` first.
 - Shared local Supabase stack can lag — use an isolated scratch stack (v3 used `gbv3`, ports 593xx).
@@ -148,6 +148,7 @@ Older decisions: see memory files listed in `MEMORY.md` (v2 Keeper, Shelf, no co
 
 Format: `- YYYY-MM-DD · branch · type(scope): subject — why/effect`
 
+- 2026-12-12 · feat/v3-wave1 · docs(plan): Wave 1 released to test (13b0054), 073 in prod DB, untangle live-checked; found the delete-resets-cap flaw
 - 2026-12-12 · feat/v3-wave1 · feat(web,db,functions): Wave 1, get things done — Sensory Kit (free), Barometer, Task Untangler, Tidy Tide, Anchor Routines (mig 073; new edge fn untangle)
 - 2026-12-12 · feat/v3-play · docs(plan): v3 C5 released to test (4416127), 070–072 in prod DB, screen-drawing deployed; deck approved as written
 - 2026-12-12 · feat/v3-play · feat(gatherings,db,functions): Sand Drawing with a vision screen for kept drawings — C5c (mig 072; new edge fn screen-drawing; OpenRouter image input)

@@ -1,9 +1,10 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { AnimatePresence } from 'motion/react'
-import { Pencil, StickyNote } from 'lucide-react'
+import { Frame, Mail, Pencil, StickyNote } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { PageTitle } from '@/components/layout/AppShell'
 import Sheet from '@/components/ui/Sheet'
@@ -14,9 +15,17 @@ import AvatarBuilder from '@/components/cabin/AvatarBuilder'
 import CabinRoom from '@/components/cabin/CabinRoom'
 import NoteEditor from '@/components/cabin/NoteEditor'
 import ConfirmButton from '@/components/ui/ConfirmButton'
+import BatteryPicker, { BatteryBadge } from '@/components/cabin/Battery'
+import CrewWallPicker from '@/components/cabin/CrewWallPicker'
+import { DriftwoodList } from '@/components/cabin/DriftwoodWall'
 import { HELD_COPY } from '@/lib/messageCheck'
 import { ACCENTS, type Accent } from '@/lib/avatar/avatar'
 import {
+  useHideDriftwoodMutation,
+  useLettersUnreadQuery,
+  useReportDriftwoodMutation,
+  useSetBatteryMutation,
+  useSetCrewWallMutation,
   useGetCrewQuery,
   useRemoveCrewMutation,
   useGetMyCabinQuery,
@@ -63,7 +72,7 @@ export default function CabinPage() {
   })
   useEffect(() => setPending(data?.note?.state === 'pending'), [data?.note?.state])
 
-  const [sheet, setSheet] = useState<'avatar' | 'note' | null>(null)
+  const [sheet, setSheet] = useState<'avatar' | 'note' | 'wall' | null>(null)
   const [confirmName, setConfirmName] = useState(false)
   const [reroll, rerollState] = useRerollAliasMutation()
   const [saveAvatar, avatarState] = useSaveAvatarMutation()
@@ -71,6 +80,11 @@ export default function CabinPage() {
   const [saveNote, noteState] = useSaveCabinNoteMutation()
 
   const { data: crew } = useGetCrewQuery(undefined, { skip: !data?.alias })
+  const { data: unread } = useLettersUnreadQuery(undefined, { skip: !data?.alias })
+  const [setBattery, batteryState] = useSetBatteryMutation()
+  const [setWall, wallState] = useSetCrewWallMutation()
+  const [hideNote] = useHideDriftwoodMutation()
+  const [reportNote] = useReportDriftwoodMutation()
   const [removeCrew] = useRemoveCrewMutation()
 
   const member = !!data?.member
@@ -147,6 +161,7 @@ export default function CabinPage() {
               blanket={data.cabin?.blanket}
               onNote={member ? () => setSheet('note') : undefined}
               noteLabel="Your pinned note"
+              crew={data.crew_wall?.map((c) => c.avatar)}
             />
 
             {data.note && (
@@ -158,10 +173,37 @@ export default function CabinPage() {
               </figure>
             )}
 
-            {/* Crew (068): made only by mutual "Keep in touch" after a gathering.
-                The Crew wall on the cabin board comes with C4. */}
+            {member && data.battery && (
+              <BatteryPicker value={data.battery} disabled={batteryState.isLoading} onChange={(b) => void setBattery(b)} />
+            )}
+
+            <Link
+              href="/letters"
+              className="press flex items-center gap-3 rounded-2xl bg-white/[0.05] p-4 outline-none hover:bg-white/[0.08] focus-visible:ring-2 focus-visible:ring-seafoam/60"
+            >
+              <Mail size={18} className="text-seafoam" aria-hidden="true" />
+              <span className="flex-1 font-ui text-sm text-sand/90">Letters</span>
+              {!!unread && (
+                <span className="rounded-full bg-coral px-2 py-0.5 font-ui text-[11px] font-semibold text-ocean-deep">
+                  {unread > 9 ? '9+' : unread}<span className="sr-only"> new</span>
+                </span>
+              )}
+            </Link>
+
+            {/* Crew (068): made only by mutual "Keep in touch" after a gathering. */}
             <section className="space-y-2" aria-labelledby="crew-title">
-              <h2 id="crew-title" className="font-ui text-xs font-medium text-sand/60">Crew</h2>
+              <div className="flex items-center justify-between gap-2">
+                <h2 id="crew-title" className="font-ui text-xs font-medium text-sand/60">Crew</h2>
+                {member && !!crew?.crew.length && (
+                  <button
+                    type="button"
+                    onClick={() => setSheet('wall')}
+                    className="press inline-flex min-h-[44px] items-center gap-1.5 font-ui text-xs text-seafoam outline-none focus-visible:ring-2 focus-visible:ring-seafoam/60 rounded-full px-2"
+                  >
+                    <Frame size={14} aria-hidden="true" /> Choose your Crew wall
+                  </button>
+                )}
+              </div>
               {crew && crew.crew.length === 0 && (
                 <p className="font-ui text-sm text-sand/55">
                   Nobody yet. Crew comes from gatherings: after a Quiet Shift, keep in touch with someone
@@ -171,8 +213,20 @@ export default function CabinPage() {
               <ul className="space-y-2">
                 {crew?.crew.map((c) => (
                   <li key={c.id} className="flex items-center gap-3 rounded-2xl bg-white/[0.04] p-3">
-                    <AvatarBadge avatar={c.avatar} size={40} label={`${c.alias}’s avatar`} />
-                    <span className="min-w-0 flex-1 truncate font-ui text-sm text-sand/85">{c.alias}</span>
+                    <Link href={`/cabin/${c.id}`} className="flex min-w-0 flex-1 items-center gap-3 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-seafoam/60">
+                      <AvatarBadge avatar={c.avatar} size={40} label={`${c.alias}’s avatar`} />
+                      <span className="min-w-0">
+                        <span className="block truncate font-ui text-sm text-sand/85">{c.alias}</span>
+                        <BatteryBadge level={c.battery} />
+                      </span>
+                    </Link>
+                    <Link
+                      href={`/letters/${c.id}`}
+                      aria-label={`Letters with ${c.alias}`}
+                      className="press grid h-11 w-11 place-items-center rounded-full text-sand/60 outline-none hover:text-sand focus-visible:ring-2 focus-visible:ring-seafoam/60"
+                    >
+                      <Mail size={16} aria-hidden="true" />
+                    </Link>
                     <ConfirmButton
                       onConfirm={() => removeCrew(c.id)}
                       confirmLabel="Remove, quietly"
@@ -184,6 +238,17 @@ export default function CabinPage() {
                   </li>
                 ))}
               </ul>
+            </section>
+
+            {/* Driftwood wall (069): lines your crew carved. Hide or report any. */}
+            <section className="space-y-2" aria-labelledby="dw-title">
+              <h2 id="dw-title" className="font-ui text-xs font-medium text-sand/60">Driftwood wall</h2>
+              <DriftwoodList
+                notes={data.driftwood ?? []}
+                owner
+                onHide={(id) => void hideNote(id)}
+                onReport={(id, reason) => void reportNote({ note: id, reason })}
+              />
             </section>
 
             {member && (
@@ -234,6 +299,15 @@ export default function CabinPage() {
               saving={avatarState.isLoading}
               error={errorText(avatarState.error)}
               onSave={(spec) => saveAvatar(spec).unwrap().then(() => setSheet(null), () => {})}
+            />
+          </Sheet>
+        )}
+        {sheet === 'wall' && data?.alias && crew && (
+          <Sheet key="wall" title="Your Crew wall" onClose={() => setSheet(null)}>
+            <CrewWallPicker
+              crew={crew.crew}
+              saving={wallState.isLoading}
+              onSave={(ids) => setWall(ids).unwrap().then(() => setSheet(null), () => {})}
             />
           </Sheet>
         )}

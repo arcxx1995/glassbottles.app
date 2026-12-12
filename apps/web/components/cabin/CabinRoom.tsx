@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { cabinSvg, WOODS, type Sea, type Wood } from '@/lib/cabin/scene'
-import { ACCENTS, type Accent } from '@/lib/avatar/avatar'
+import { ACCENTS, avatarSvg, normalizeAvatar, type Accent } from '@/lib/avatar/avatar'
 
 // The Cabin room, drawn from lib/cabin/scene. The porthole shows the viewer's
 // current sea: the colours come from the theme tokens on <html>, so it follows
@@ -40,9 +40,12 @@ export default function CabinRoom({
   blanket,
   onNote,
   noteLabel,
+  crew,
 }: {
   wood?: string
   blanket?: string
+  /** Avatars for the 8 frames on the board (the Crew wall). */
+  crew?: unknown[]
   /** Tapping the pinned paper. */
   onNote?: () => void
   noteLabel: string
@@ -50,10 +53,12 @@ export default function CabinRoom({
   const sea = useSea()
   const w: Wood = WOODS.includes(wood as Wood) ? (wood as Wood) : 'teak'
   const b = ACCENTS[(blanket as Accent) in ACCENTS ? (blanket as Accent) : 'seafoam']
-  const html = useMemo(
-    () => (sea ? cabinSvg({ wood: w, sea, blanket: b }, { id: 'cabin-room' }).replace('width="390" height="700"', 'width="100%" height="100%"') : ''),
-    [sea, w, b],
-  )
+  const html = useMemo(() => {
+    if (!sea) return ''
+    const frames = (crew ?? []).slice(0, 8).map((a, i) => avatarSvg(normalizeAvatar(a), { id: `cw${i}`, size: 26 }))
+    return cabinSvg({ wood: w, sea, blanket: b, crew: frames }, { id: 'cabin-room' })
+      .replace('width="390" height="700"', 'width="100%" height="100%"')
+  }, [sea, w, b, crew])
   return (
     <div className="relative mx-auto aspect-[390/700] w-full max-w-sm overflow-hidden rounded-3xl shadow-[0_20px_60px_rgba(0,0,0,0.45)]">
       <div className="absolute inset-0" aria-hidden="true" dangerouslySetInnerHTML={{ __html: html }} />

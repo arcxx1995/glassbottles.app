@@ -6,7 +6,7 @@ import { Anchor, LampCeiling, Milk, Sailboat } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useAppSelector } from '@/store'
 import { selectUser } from '@/store/authSlice'
-import { useGetReceivedBottlesQuery } from '@/store/api/bottleApi'
+import { useGetReceivedBottlesQuery, useLettersUnreadQuery } from '@/store/api/bottleApi'
 import { TransitionLink } from '@/components/ui/TransitionLink'
 import { springFlick, springMove } from '@/components/ui/springs'
 import YouMenu from './YouMenu'
@@ -28,6 +28,13 @@ export default function BottomNav() {
     skipPollingIfUnfocused: true,
   })
   const unreadCount = bottles?.filter((b) => !b.is_read).length ?? 0
+  // Letters that have come ashore for a member (069). Same slow safety net.
+  const { data: letters } = useLettersUnreadQuery(undefined, {
+    skip: !user?.id || !KEEPER_ON,
+    // eslint-disable-next-line no-restricted-syntax -- polls a Supabase RPC (queryFn), not a Vercel /api route
+    pollingInterval: 5 * 60_000,
+    skipPollingIfUnfocused: true,
+  })
   const NAV_ITEMS = [
     { href: '/sea', label: 'Sea', Icon: Anchor, badge: 0 },
     { href: '/shelf', label: 'Shelf', Icon: Milk, badge: unreadCount },
@@ -35,7 +42,7 @@ export default function BottomNav() {
     ...(KEEPER_ON
       ? [
           { href: '/gatherings' as const, label: 'Gather', Icon: Sailboat, badge: 0 },
-          { href: '/cabin' as const, label: 'Cabin', Icon: LampCeiling, badge: 0 },
+          { href: '/cabin' as const, label: 'Cabin', Icon: LampCeiling, badge: letters ?? 0 },
         ]
       : []),
   ] as const

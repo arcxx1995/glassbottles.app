@@ -3,13 +3,13 @@ import { classify as classifyWith } from '../_shared/classify.ts'
 import { findContact, findCrisis, type Verdict } from './screen.ts'
 
 // screen-bottle — the safety screen (migration 043), for bottles, Kayak notes
-// and comments (063) and Cabin notes (067). A body of {bottle_id} screens a
-// bottle; {table, id} screens a note or comment, with the same checks in the
-// same order.
+// and comments (063), Cabin notes (067), letters and Driftwood notes (069).
+// A body of {bottle_id} screens a bottle; {table, id} screens any of the
+// others, with the same checks in the same order.
 //
 // Called by the insert triggers through pg_net, and again by the rescreen_pending
 // cron for anything still unscreened. Reads the text, decides one verdict, and
-// hands it to apply_screen(), apply_kayak_screen() or apply_cabin_screen(), which own every state
+// hands it to the table's apply_*_screen() function, which owns every state
 // change. Fail-closed since 051: a failure here leaves the row unscreened, which
 // means undelivered / hidden from others; after 6 misses the cron holds it for
 // human review.
@@ -32,7 +32,7 @@ async function decide(text: string): Promise<Verdict | null> {
   return classifyWith(text, { apiKey: OPENROUTER_API_KEY, model: OPENROUTER_MODEL })
 }
 
-const TEXT_TABLES = new Set(['kayak_notes', 'kayak_comments', 'cabin_notes'])
+const TEXT_TABLES = new Set(['kayak_notes', 'kayak_comments', 'cabin_notes', 'letters', 'driftwood_notes'])
 
 async function screenText(table: string, id: string): Promise<Response> {
   if (!TEXT_TABLES.has(table)) return json({ error: 'bad table' }, 400)
@@ -53,7 +53,9 @@ async function screenText(table: string, id: string): Promise<Response> {
   const { data: result, error: applyErr } =
     table === 'cabin_notes'
       ? await supabase.rpc('apply_cabin_screen', { p_id: id, p_verdict: verdict.verdict, p_reason: reason })
-      : await supabase.rpc('apply_kayak_screen', { p_table: table, p_id: id, p_verdict: verdict.verdict, p_reason: reason })
+      : table === 'letters' || table === 'driftwood_notes'
+        ? await supabase.rpc('apply_text_screen', { p_table: table, p_id: id, p_verdict: verdict.verdict, p_reason: reason })
+        : await supabase.rpc('apply_kayak_screen', { p_table: table, p_id: id, p_verdict: verdict.verdict, p_reason: reason })
   if (applyErr) {
     console.error('[screen-bottle] apply screen', table, applyErr.message)
     return json({ error: 'apply failed' }, 500)

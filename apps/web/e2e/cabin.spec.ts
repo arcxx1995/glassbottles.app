@@ -20,9 +20,12 @@ test('a member gets a Cabin, dresses their creature and pins a note', async ({ p
   const first = await name.textContent()
   await page.getByRole('button', { name: 'Ask the sea for another name' }).click()
   await page.getByRole('button', { name: 'New name' }).click()
-  await expect(page.getByRole('button', { name: 'Ask the sea for another name' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'New name' })).toHaveCount(0)
+  // The confirm closes once the reroll is back; the row follows.
+  await expect
+    .poll(async () => (await admin.from('member_profiles').select('alias_rerolls').eq('user_id', me.id).single()).data?.alias_rerolls)
+    .toBe(1)
   const { data: row } = await admin.from('member_profiles').select('alias, alias_rerolls').eq('user_id', me.id).single()
-  expect(row?.alias_rerolls).toBe(1)
   await expect(name).toHaveText(row!.alias)
   expect(first).not.toBeNull()
 

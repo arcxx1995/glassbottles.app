@@ -108,12 +108,19 @@ export interface AccountNotice {
 
 /** A member's own Cabin (migration 067). `member` false with no alias = never
  *  had one; false with an alias = lapsed, the Cabin is frozen read-only. */
+export type Battery = 'full' | 'half' | 'low'
+export interface WallMate { id?: string; alias: string; avatar: unknown }
+export interface DriftNote { id: string; alias: string; avatar: unknown; body: string; at: string; mine: boolean }
+
 export interface CabinState {
   member: boolean
   alias?: string
   can_reroll?: boolean
   avatar?: unknown // drawn only through normalizeAvatar
   cabin?: { wood: string; blanket: string }
+  battery?: Battery
+  crew_wall?: WallMate[]
+  driftwood?: DriftNote[]
   note?: { body: string; state: 'pending' | 'ok' | 'held'; reason: string | null } | null
 }
 
@@ -153,7 +160,46 @@ export interface Room {
   me: { id: string; goal: string | null; done: boolean; here: boolean; stayed: boolean }
   seats: RoomSeat[]
 }
-export interface CrewMate { id: string; alias: string; avatar: unknown; since: string }
+export interface CrewMate { id: string; alias: string; avatar: unknown; since: string; battery: Battery; on_wall: boolean }
+
+/** Letters (069). The writer's own letters never say whether they arrived or were read. */
+export interface Letter {
+  id: string
+  mine: boolean
+  body: string
+  at: string
+  unread?: boolean
+  slow?: boolean
+  state?: 'pending' | 'held' | 'sent'
+  reason?: string | null
+}
+export interface LetterThread {
+  member: { id: string; alias: string; avatar: unknown; crew: boolean; battery: Battery | null }
+  can_write: boolean
+  letters: Letter[]
+}
+export interface LetterSummary {
+  id: string
+  alias: string
+  avatar: unknown
+  crew: boolean
+  battery: Battery | null
+  unread: number
+  last_at: string | null
+}
+/** A crewmate's Cabin, as a visitor sees it. */
+export interface VisitCabin {
+  id: string
+  alias: string
+  avatar: unknown
+  cabin: { wood: string; blanket: string }
+  battery: Battery
+  note: string | null
+  crew_wall: WallMate[]
+  driftwood: DriftNote[]
+  my_note: { body: string; state: 'pending' | 'ok' | 'held'; reason: string | null } | null
+  can_write: boolean
+}
 export interface Crew { cap: number; crew: CrewMate[] }
 
 /** One Supabase RPC, with its error message as the error. */
@@ -167,7 +213,7 @@ export const bottleApi = createApi({
   reducerPath: 'bottleApi',
   baseQuery: fetchBaseQuery({ baseUrl: '/api' }),
   tagTypes: ['BottleStatus', 'ReceivedBottles', 'BottleCount', 'Membership', 'Future', 'Notices', 'Cabin',
-    'Gatherings', 'Room', 'Crew'],
+    'Gatherings', 'Room', 'Crew', 'Letters', 'Letter', 'LettersUnread', 'Visit'],
   endpoints: (builder) => ({
     // Reads go straight to Supabase via SECURITY DEFINER RPCs (migration 014) —
     // no Vercel Function in the path, so polling costs zero compute. The RPCs
@@ -615,6 +661,70 @@ export const bottleApi = createApi({
       invalidatesTags: ['Crew'],
     }),
 
+    // Letters, battery, walls (069).
+    setBattery: builder.mutation<Battery, Battery>({
+      queryFn: (level) => rpc<Battery>('set_battery', { p_level: level }),
+      invalidatesTags: ['Cabin'],
+    }),
+    getLetters: builder.query<LetterSummary[], void>({
+      queryFn: () => rpc<LetterSummary[]>('get_letters'),
+      providesTags: ['Letters'],
+    }),
+    getLetterThread: builder.query<LetterThread, string>({
+      queryFn: (member) => rpc<LetterThread>('get_letter_thread', { p_member: member }),
+      providesTags: (_r, _e, member) => [{ type: 'Letter', id: member }],
+    }),
+    sendLetter: builder.mutation<LetterThread, { to: string; body: string; slow: boolean }>({
+      queryFn: ({ to, body, slow }) => rpc<LetterThread>('send_letter', { p_to: to, p_body: body, p_slow: slow }),
+      async onQueryStarted({ to }, { dispatch, queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled
+          dispatch(bottleApi.util.upsertQueryData('getLetterThread', to, data))
+        } catch {
+          /* the composer shows the error */
+        }
+      },
+    }),
+    markLettersRead: builder.mutation<void, string>({
+      queryFn: (member) => rpc<void>('mark_letters_read', { p_member: member }),
+      invalidatesTags: ['Letters', 'LettersUnread'],
+    }),
+    lettersUnread: builder.query<number, void>({
+      queryFn: () => rpc<number>('letters_unread'),
+      providesTags: ['LettersUnread'],
+    }),
+    reportLetter: builder.mutation<boolean, { letter: string; member: string; reason: string }>({
+      queryFn: ({ letter, reason }) => rpc<boolean>('report_letter', { p_letter: letter, p_reason: reason }),
+      invalidatesTags: (_r, _e, { member }) => ['Letters', 'Crew', 'Cabin', 'LettersUnread', { type: 'Letter', id: member }],
+    }),
+    setCrewWall: builder.mutation<void, string[]>({
+      queryFn: (members) => rpc<void>('set_crew_wall', { p_members: members }),
+      invalidatesTags: ['Cabin', 'Crew'],
+    }),
+    getCabin: builder.query<VisitCabin, string>({
+      queryFn: (member) => rpc<VisitCabin>('get_cabin', { p_member: member }),
+      providesTags: (_r, _e, member) => [{ type: 'Visit', id: member }],
+    }),
+    writeDriftwood: builder.mutation<VisitCabin, { owner: string; body: string }>({
+      queryFn: ({ owner, body }) => rpc<VisitCabin>('write_driftwood', { p_owner: owner, p_body: body }),
+      async onQueryStarted({ owner }, { dispatch, queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled
+          dispatch(bottleApi.util.upsertQueryData('getCabin', owner, data))
+        } catch {
+          /* the form shows the error */
+        }
+      },
+    }),
+    hideDriftwood: builder.mutation<void, string>({
+      queryFn: (note) => rpc<void>('hide_driftwood', { p_note: note }),
+      invalidatesTags: ['Cabin'],
+    }),
+    reportDriftwood: builder.mutation<boolean, { note: string; reason: string }>({
+      queryFn: ({ note, reason }) => rpc<boolean>('report_driftwood', { p_note: note, p_reason: reason }),
+      invalidatesTags: ['Cabin', 'Crew'],
+    }),
+
     blockBottleSender: builder.mutation<boolean, string>({
       queryFn: (bottle) => rpc<boolean>('block_bottle_sender', { p_bottle_id: bottle }),
     }),
@@ -673,6 +783,18 @@ export const {
   useKeepInTouchMutation,
   useGetCrewQuery,
   useRemoveCrewMutation,
+  useSetBatteryMutation,
+  useGetLettersQuery,
+  useGetLetterThreadQuery,
+  useSendLetterMutation,
+  useMarkLettersReadMutation,
+  useLettersUnreadQuery,
+  useReportLetterMutation,
+  useSetCrewWallMutation,
+  useGetCabinQuery,
+  useWriteDriftwoodMutation,
+  useHideDriftwoodMutation,
+  useReportDriftwoodMutation,
 } = bottleApi
 
 async function putCabin(

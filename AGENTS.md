@@ -353,6 +353,7 @@ correct drift. O(1) per event; landing page reads one row.
 | `push-notify` | Web Push (044) | VAPID keys |
 | `spark` | Keeper AI writing prompt (046) | OPENROUTER_* |
 | `notify-kayak`, `notify-account` | test only: Kayak + account-action emails (063/065). `notify-kayak` is deleted after 066 is live | RESEND_API_KEY |
+| `screen-bottle` (v3 note) | also screens `cabin_notes` (067), `letters` and `driftwood_notes` (069) via `{table, id}` | — |
 | `push-gathering` | v3 (068): wake pushes for "start one now"; the DB picks recipients. `push-notify` keeps its own push copy until its deploy freeze lifts (§6.4) | VAPID keys (`_shared/push.ts`) |
 
 Shared: `_shared/openrouter.ts`, `_shared/classify.ts`. Pure screening logic is unit-tested from
@@ -417,6 +418,9 @@ control (low-stim, sound off by default, reduced motion, text size).
 | Gathering engine (068) | `rooms` (kind, length, starts/ends, cap 6), `room_members` (private goal, `done_at`, `left_at` = drift away), `activity_runs` (one per person per finished room, logged by `close_rooms()` cron — Wave 5 rewards backfill from it). People are `member_profiles.public_id`, never `user_id`. Realtime private `room:<id>`: server sends a `room_changed` hint only (policy via `hears_room()`); clients re-read `get_room`. No Presence yet. Later kinds add `room_turns` | `RealtimeBottleListener` |
 | Slots + wake (068) | Quiet Shifts start every :00 and :30 UTC (`next_shift_start()`; joinable until +10 min) so half-hour zones get their own hour — no slot table. `start_shift_now` opens a room in 2 min and wakes `wake_me` members (≤ once / 3 h each, not busy ones) through edge fn `push-gathering` | pg_cron, `_shared/push.ts` |
 | Crew (068) | `keep_in_touch` (one-sided, hidden, 7-day expiry) → `crew` (a < b). `keep_in_touch()` returns `kept`/`crew` only; `crew` broadcast to `user:<uuid>`. Cap 30, 5 in a member's first week | — |
+| Letters (069) | `letters`: crew only, ≤1,000 chars, one a day per crewmate (writer's local day; held ones don't count), screened on insert (`screen-bottle` → `apply_text_screen`), arrive ≥1 h later or `slow` = 8 am reader's time. Writer sees only pending / held / "on its way" — never arrived or read. Crew ending (`end_crew`) drops floating letters; each keeps what they received. Report = hide + `end_crew` + `user_reports` kind `letter`. No push yet (digest is Wave 2); Cabin tab badge polls `letters_unread` | `check-message`, 051/065 |
+| Battery (069) | `member_profiles.battery` + `battery_set_at`; `battery_of()` reads it as Half once the member's local 6 am has passed since it was set. Low skips wake pings | — |
+| Walls (069) | `crew_wall` (owner picks ≤8 crew, shuffled on read) and `driftwood_notes` (crew, 140 chars, 1 a week, screened, owner hides/reports). `get_cabin(public_id)` = a crewmate's Cabin, crew only | 063 guestbook idea |
 | Text screen | generalised `screen_item(kind, ref)` for aliases, notes, letters, chat lines, answers | `check-message`, `screen-bottle`, `_shared/classify.ts` |
 | Drawing screen | edge fn `screen-drawing`: SVG → PNG → vision model via OpenRouter, held until ok, fail-closed | `_shared/openrouter.ts` |
 | Reports | room / letter / drawing / answer reports → `moderation_queue` → vvs tabs | 051, 065 |

@@ -16,6 +16,7 @@ import CabinRoom from '@/components/cabin/CabinRoom'
 import NoteEditor from '@/components/cabin/NoteEditor'
 import ConfirmButton from '@/components/ui/ConfirmButton'
 import BatteryPicker, { BatteryBadge } from '@/components/cabin/Battery'
+import Barometer, { WeatherBadge } from '@/components/cabin/Barometer'
 import CrewWallPicker from '@/components/cabin/CrewWallPicker'
 import { DriftwoodList } from '@/components/cabin/DriftwoodWall'
 import { sandSvg } from '@/lib/sand'
@@ -179,6 +180,7 @@ export default function CabinPage() {
             {member && data.battery && (
               <BatteryPicker value={data.battery} disabled={batteryState.isLoading} onChange={(b) => void setBattery(b)} />
             )}
+            {member && <Barometer />}
 
             <Link
               href="/letters"
@@ -220,7 +222,7 @@ export default function CabinPage() {
                       <AvatarBadge avatar={c.avatar} size={40} label={`${c.alias}’s avatar`} />
                       <span className="min-w-0">
                         <span className="block truncate font-ui text-sm text-sand/85">{c.alias}</span>
-                        <BatteryBadge level={c.battery} />
+                        <span className="flex flex-wrap gap-x-3"><BatteryBadge level={c.battery} /><WeatherBadge weather={c.weather} /></span>
                       </span>
                     </Link>
                     <Link

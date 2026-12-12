@@ -11,9 +11,11 @@ import WaitingTable from '@/components/gatherings/WaitingTable'
 import DeepWaterRoom from '@/components/gatherings/DeepWaterRoom'
 import ChainStoryRoom from '@/components/gatherings/ChainStoryRoom'
 import SandDrawingRoom from '@/components/gatherings/SandDrawingRoom'
+import TidyTideRoom from '@/components/gatherings/TidyTideRoom'
 import { mmss, useServerClock } from '@/components/gatherings/useServerClock'
 import { useRoomChannel } from '@/components/gatherings/useRoomChannel'
 import {
+  useFindTableMutation,
   useGetRoomQuery,
   useLeaveRoomMutation,
   useSetShiftGoalMutation,
@@ -28,6 +30,7 @@ import {
 
 const TITLE: Record<string, string> = {
   quiet_shift: 'Quiet Shift', deep_water: 'Deep Water', chain_story: 'Chain Story', sand_drawing: 'Sand Drawing',
+  tidy_tide: 'Tidy Tide',
 }
 
 export default function RoomPage() {
@@ -61,6 +64,7 @@ export default function RoomPage() {
   const [tick, tickState] = useTickShiftGoalMutation()
   const [leave, leaveState] = useLeaveRoomMutation()
   const drift = () => leave(room).then(() => router.push('/gatherings'))
+  const [findTable] = useFindTableMutation()
 
   const notMine = ((error as { error?: string } | undefined)?.error ?? '').includes('not_in_room')
 
@@ -99,6 +103,7 @@ export default function RoomPage() {
             </p>
             {data.kind === 'deep_water' && <DeepWaterRoom room={data} live={phase === 'during' && me.here} />}
             {data.kind === 'sand_drawing' && <SandDrawingRoom room={data} live={phase === 'during' && me.here} />}
+            {data.kind === 'tidy_tide' && <TidyTideRoom room={data} live={phase === 'during' && me.here} />}
             {data.kind === 'chain_story' && (
               <ChainStoryRoom room={data} now={now} live={phase === 'during' && me.here} onTurn={refetch} />
             )}
@@ -108,6 +113,11 @@ export default function RoomPage() {
               </Button>
             )}
             {phase === 'after' && me.stayed && <KeepInTouch room={room} seats={data.seats} />}
+            {phase === 'after' && data.kind === 'tidy_tide' && (
+              <Button className="w-full" onClick={() => findTable('tidy_tide').then((r) => 'data' in r && r.data && router.push(`/gatherings/${r.data}`))}>
+                One more fifteen
+              </Button>
+            )}
             {phase === 'after' && (
               <Link href="/gatherings" className="block text-center font-ui text-sm text-seafoam underline-offset-4 hover:underline">
                 Back to Gather

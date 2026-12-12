@@ -133,7 +133,7 @@ export interface GatheringRoomSummary {
   here: number
   started_by_member: boolean
 }
-export type TableKind = 'deep_water' | 'chain_story' | 'sand_drawing'
+export type TableKind = 'deep_water' | 'chain_story' | 'sand_drawing' | 'tidy_tide'
 export interface Gatherings {
   server_now: string
   next_shift: string
@@ -145,6 +145,8 @@ export interface Gatherings {
   waiting: Partial<Record<TableKind, number>>
 }
 export interface RoomSeat {
+  /** Tidy Tide (073): a chore category, never the chore. */
+  icon?: string | null
   id: string
   alias: string
   avatar: unknown
@@ -205,7 +207,19 @@ export interface Room {
   me: { id: string; goal: string | null; done: boolean; here: boolean; stayed: boolean }
   seats: RoomSeat[]
 }
-export interface CrewMate { id: string; alias: string; avatar: unknown; since: string; battery: Battery; on_wall: boolean }
+export interface CrewMate { id: string; alias: string; avatar: unknown; since: string; battery: Battery; on_wall: boolean; weather?: string | null }
+
+/** Wave 1 (073). */
+export interface Barometer {
+  today: { weather: string; shared: boolean } | null
+  history: { day: string; weather: string }[]
+  care: boolean
+}
+export interface Untangle { id: string; task: string; steps: { text: string; done: boolean }[]; at: string }
+export interface Untangles { left: number; items: Untangle[] }
+export interface Chore { id: string; label: string; category: string }
+export interface RoutineStep { label: string; minutes: number }
+export interface Routine { id: string; name: string; steps: RoutineStep[]; remind_at: string | null; done: number[] }
 
 /** Letters (069). The writer's own letters never say whether they arrived or were read. */
 export interface Letter {
@@ -239,6 +253,7 @@ export interface VisitCabin {
   avatar: unknown
   cabin: { wood: string; blanket: string }
   battery: Battery
+  weather?: string | null
   note: string | null
   crew_wall: WallMate[]
   driftwood: DriftNote[]
@@ -258,7 +273,8 @@ export const bottleApi = createApi({
   reducerPath: 'bottleApi',
   baseQuery: fetchBaseQuery({ baseUrl: '/api' }),
   tagTypes: ['BottleStatus', 'ReceivedBottles', 'BottleCount', 'Membership', 'Future', 'Notices', 'Cabin',
-    'Gatherings', 'Room', 'Crew', 'Letters', 'Letter', 'LettersUnread', 'Visit', 'Keepsakes', 'Strokes'],
+    'Gatherings', 'Room', 'Crew', 'Letters', 'Letter', 'LettersUnread', 'Visit', 'Keepsakes', 'Strokes',
+    'Barometer', 'Untangles', 'Chores', 'Routines'],
   endpoints: (builder) => ({
     // Reads go straight to Supabase via SECURITY DEFINER RPCs (migration 014) —
     // no Vercel Function in the path, so polling costs zero compute. The RPCs
@@ -729,6 +745,83 @@ export const bottleApi = createApi({
       queryFn: (room) => rpc<void>('undo_stroke', { p_room: room }),
       invalidatesTags: (_r, _e, room) => [{ type: 'Strokes', id: room }],
     }),
+    // Wave 1 (073).
+    getBarometer: builder.query<Barometer, void>({
+      queryFn: () => rpc<Barometer>('get_barometer'),
+      providesTags: ['Barometer'],
+    }),
+    setBarometer: builder.mutation<Barometer, { weather: string; share: boolean }>({
+      queryFn: ({ weather, share }) => rpc<Barometer>('set_barometer', { p_weather: weather, p_share: share }),
+      async onQueryStarted(_a, { dispatch, queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled
+          dispatch(bottleApi.util.upsertQueryData('getBarometer', undefined, data))
+        } catch {
+          /* the picker shows the error */
+        }
+      },
+    }),
+    getUntangles: builder.query<Untangles, void>({
+      queryFn: () => rpc<Untangles>('get_untangles'),
+      providesTags: ['Untangles'],
+    }),
+    // The model call runs in the untangle edge function, which saves the result.
+    untangle: builder.mutation<{ untangle?: Untangle; crisis?: boolean }, string>({
+      queryFn: async (task) => {
+        const { data, error } = await createClient().functions.invoke<{ untangle?: Untangle; crisis?: boolean; error?: string }>(
+          'untangle', { body: { task }, timeout: 30_000 },
+        )
+        if (error || !data || data.error) {
+          let code = data?.error ?? 'unavailable'
+          const ctx = (error as { context?: Response } | null)?.context
+          if (ctx && typeof ctx.json === 'function') code = ((await ctx.json().catch(() => ({}))) as { error?: string }).error ?? code
+          return { error: { status: 'CUSTOM_ERROR' as const, error: code } }
+        }
+        return { data }
+      },
+      invalidatesTags: ['Untangles'],
+    }),
+    tickUntangle: builder.mutation<void, { id: string; step: number; done: boolean }>({
+      queryFn: ({ id, step, done }) => rpc<void>('tick_untangle', { p_id: id, p_step: step, p_done: done }),
+      invalidatesTags: ['Untangles'],
+    }),
+    deleteUntangle: builder.mutation<void, string>({
+      queryFn: (id) => rpc<void>('delete_untangle', { p_id: id }),
+      invalidatesTags: ['Untangles'],
+    }),
+    getChores: builder.query<Chore[], void>({
+      queryFn: () => rpc<Chore[]>('get_chores'),
+      providesTags: ['Chores'],
+    }),
+    addChore: builder.mutation<Chore[], { label: string; category: string }>({
+      queryFn: ({ label, category }) => rpc<Chore[]>('add_chore', { p_label: label, p_category: category }),
+      invalidatesTags: ['Chores'],
+    }),
+    removeChore: builder.mutation<Chore[], string>({
+      queryFn: (id) => rpc<Chore[]>('remove_chore', { p_id: id }),
+      invalidatesTags: ['Chores'],
+    }),
+    setTidyIcon: builder.mutation<void, { room: string; category: string }>({
+      queryFn: ({ room, category }) => rpc<void>('set_tidy_icon', { p_room: room, p_category: category }),
+      invalidatesTags: (_r, _e, { room }) => [{ type: 'Room', id: room }],
+    }),
+    getRoutines: builder.query<Routine[], void>({
+      queryFn: () => rpc<Routine[]>('get_routines'),
+      providesTags: ['Routines'],
+    }),
+    saveRoutine: builder.mutation<Routine[], { id: string | null; name: string; steps: RoutineStep[]; remindAt: string | null }>({
+      queryFn: ({ id, name, steps, remindAt }) =>
+        rpc<Routine[]>('save_routine', { p_id: id, p_name: name, p_steps: steps, p_remind_at: remindAt ?? '' }),
+      invalidatesTags: ['Routines'],
+    }),
+    deleteRoutine: builder.mutation<Routine[], string>({
+      queryFn: (id) => rpc<Routine[]>('delete_routine', { p_id: id }),
+      invalidatesTags: ['Routines'],
+    }),
+    tickRoutine: builder.mutation<Routine[], { id: string; step: number; done: boolean }>({
+      queryFn: ({ id, step, done }) => rpc<Routine[]>('tick_routine', { p_id: id, p_step: step, p_done: done }),
+      invalidatesTags: ['Routines'],
+    }),
     getKeepsakes: builder.query<Keepsakes, void>({
       queryFn: () => rpc<Keepsakes>('get_keepsakes'),
       providesTags: ['Keepsakes'],
@@ -869,6 +962,20 @@ export const {
   useDrawCardMutation,
   useAnswerCardMutation,
   usePostStoryLineMutation,
+  useGetBarometerQuery,
+  useSetBarometerMutation,
+  useGetUntanglesQuery,
+  useUntangleMutation,
+  useTickUntangleMutation,
+  useDeleteUntangleMutation,
+  useGetChoresQuery,
+  useAddChoreMutation,
+  useRemoveChoreMutation,
+  useSetTidyIconMutation,
+  useGetRoutinesQuery,
+  useSaveRoutineMutation,
+  useDeleteRoutineMutation,
+  useTickRoutineMutation,
   useGetStrokesQuery,
   useAddStrokeMutation,
   useUndoStrokeMutation,

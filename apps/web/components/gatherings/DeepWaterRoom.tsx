@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/Button'
 import CrisisSupport from '@/components/bottle/CrisisSupport'
 import AvatarBadge from '@/components/cabin/AvatarBadge'
+import ReadAloud from '@/components/shared/ReadAloud'
 import { HELD_COPY, checkMessage, type CheckResult } from '@/lib/messageCheck'
 import { useAnswerCardMutation, useDrawCardMutation, type DeepWaterCard, type Room } from '@/store/api/bottleApi'
 
@@ -70,6 +71,7 @@ export default function DeepWaterRoom({ room, live }: { room: Room; live: boolea
               {LEVEL_LABEL[c.level]} · {c.mine ? 'you drew' : 'they drew'}
             </p>
             <p className="mt-1 font-display text-lg leading-snug">{c.body}</p>
+            <ReadAloud text={c.body} className="-ml-3" />
             <ul className="mt-3 space-y-2">
               {c.answers.map((a, i) => (
                 <li key={i} className={cn('rounded-2xl p-3 font-ui text-sm', a.mine ? 'bg-[#3b3226]/10' : 'bg-white/60')}>

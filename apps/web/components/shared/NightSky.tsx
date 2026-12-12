@@ -332,7 +332,7 @@ export default function NightSky() {
   useEffect(() => setMounted(true), [])
 
   return (
-    <div
+    <div data-decor
       className="fixed inset-0 z-0 overflow-hidden pointer-events-none"
       aria-hidden="true"
     >

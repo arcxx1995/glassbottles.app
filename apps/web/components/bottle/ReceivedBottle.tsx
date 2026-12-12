@@ -1,5 +1,6 @@
 'use client'
 
+import ReadAloud from '@/components/shared/ReadAloud'
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { Bookmark, Flag, CheckCheck, Sparkles } from 'lucide-react'
@@ -198,6 +199,7 @@ export default function ReceivedBottle({ bottle, onReported }: ReceivedBottlePro
                   </span>
                 ))}
               </p>
+              <ReadAloud text={bottle.message} className="-ml-3 mt-1" />
               {keeperOn && bottle.dressed && !bottle.style && (
                 <button
                   type="button"

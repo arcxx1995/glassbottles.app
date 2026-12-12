@@ -126,6 +126,7 @@ export default function GatheringsPage() {
             {data.current_kind === 'deep_water' ? 'You have a seat at a Deep Water table.'
               : data.current_kind === 'chain_story' ? 'You have a seat at a Chain Story table.'
               : data.current_kind === 'sand_drawing' ? 'You have a spot at a Sand Drawing table.'
+              : data.current_kind === 'tidy_tide' ? 'You’re in a Tidy Tide.'
               : 'You have a desk in a Quiet Shift.'}{' '}
             <span className="text-seafoam">Go back to it</span>
           </Link>
@@ -150,6 +151,34 @@ export default function GatheringsPage() {
               </Button>
             </div>
             {actionError && <p role="alert" className="font-ui text-sm text-coral">{actionError}</p>}
+          </section>
+        )}
+
+        {data && (
+          <section className="space-y-3" aria-labelledby="gtd-title">
+            <h2 id="gtd-title" className="font-ui text-xs font-medium text-sand/60">Get things done</h2>
+            <div className="rounded-3xl bg-white/[0.04] p-5 space-y-3">
+              <div className="space-y-1">
+                <h3 className="font-display text-xl text-sand">Tidy Tide</h3>
+                <p className="font-ui text-sm leading-relaxed text-sand/60">
+                  Fifteen minutes of small chores, side by side. Your list stays private; others only see the kind of chore.
+                </p>
+              </div>
+              {!!data.waiting.tidy_tide && <p className="font-ui text-sm text-seafoam" aria-live="polite">Someone is tidying and would like company.</p>}
+              <Button className="w-full" variant="glass" disabled={busy} onClick={() => go(findTable('tidy_tide'))}>
+                Start or join a Tidy Tide
+              </Button>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <Link href="/untangle" className="press rounded-2xl bg-white/[0.04] p-4 font-ui text-sm text-sand outline-none hover:bg-white/[0.07] focus-visible:ring-2 focus-visible:ring-seafoam/60">
+                Untangle a task
+                <span className="mt-1 block text-xs text-sand/50">Big task, tiny steps</span>
+              </Link>
+              <Link href="/routines" className="press rounded-2xl bg-white/[0.04] p-4 font-ui text-sm text-sand outline-none hover:bg-white/[0.07] focus-visible:ring-2 focus-visible:ring-seafoam/60">
+                Routines
+                <span className="mt-1 block text-xs text-sand/50">Small anchors for the day</span>
+              </Link>
+            </div>
           </section>
         )}
 

@@ -56,6 +56,34 @@
   box-sizing: border-box;
 }
 
+/* ─── Sensory Kit (Wave 1) ────────────────────────────────────────────────── */
+/* Text size: every rem scales with the member's choice. */
+html {
+  font-size: calc(100% * var(--text-scale, 1));
+}
+/* Reading font: replaces the UI and display faces everywhere. */
+html[data-read-font='atkinson'] body,
+html[data-read-font='atkinson'] .font-ui,
+html[data-read-font='atkinson'] .font-display {
+  font-family: var(--font-atkinson), system-ui, sans-serif !important;
+}
+html[data-read-font='lexend'] body,
+html[data-read-font='lexend'] .font-ui,
+html[data-read-font='lexend'] .font-display {
+  font-family: var(--font-lexend), system-ui, sans-serif !important;
+}
+/* Low stimulus: nothing moves, decorative layers go, glows soften. */
+html[data-lowstim] *,
+html[data-lowstim] *::before,
+html[data-lowstim] *::after {
+  animation-duration: 0s !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0s !important;
+  scroll-behavior: auto !important;
+}
+html[data-lowstim] [data-decor] {
+  display: none !important;
+}
 body {
   background-color: var(--color-ocean-deep);
   color: var(--color-sand);

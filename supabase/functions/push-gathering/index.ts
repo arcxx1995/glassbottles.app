@@ -28,11 +28,22 @@ const WAKE: Record<string, (room: string) => Payload> = {
     body: 'A member opened a Chain Story table. One line each, six rounds.',
     url: `/gatherings/${room}`,
   }),
+  tidy_tide: (room) => ({
+    title: 'A Tidy Tide is starting',
+    body: 'Fifteen minutes of small chores, side by side.',
+    url: `/gatherings/${room}`,
+  }),
   sand_drawing: (room) => ({
     title: 'Someone is drawing in the sand',
     body: 'A member opened a Sand Drawing table. Ten minutes, no words needed.',
     url: `/gatherings/${room}`,
   }),
+}
+
+const ROUTINE: Payload = {
+  title: 'Time for your routine',
+  body: 'A small anchor for the day, one step at a time.',
+  url: '/routines',
 }
 
 const UUID = /^[0-9a-f-]{36}$/i
@@ -49,11 +60,13 @@ Deno.serve(async (req) => {
     room_id?: string
     user_ids?: string[]
   }
-  const make = kind ? WAKE[kind] : undefined
-  if (!make || !room_id || !UUID.test(room_id) || !Array.isArray(user_ids)) {
-    return json({ error: 'kind, room_id and user_ids required' }, 400)
+  if (!Array.isArray(user_ids)) return json({ error: 'user_ids required' }, 400)
+  // Anchor Routines (073): the member's own reminder, no room.
+  const make = kind === 'routine' ? () => ROUTINE : kind ? WAKE[kind] : undefined
+  if (!make || (kind !== 'routine' && (!room_id || !UUID.test(room_id)))) {
+    return json({ error: 'kind and room_id required' }, 400)
   }
-  const payload = make(room_id)
+  const payload = make(room_id ?? '')
   await Promise.all(user_ids.filter((u) => UUID.test(u)).slice(0, 500).map((u) => pushToUser(supabase, u, payload)))
   return json({ pushed: true })
 })

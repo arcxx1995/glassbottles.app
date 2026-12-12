@@ -10,6 +10,7 @@ import { selectUser } from '@/store/authSlice'
 import { useGetKeeperQuery } from '@/store/api/bottleApi'
 import BottomNav from './BottomNav'
 import AccountNotices from '@/components/shared/AccountNotices'
+import { AmbientPill } from '@/components/shared/SensoryKit'
 
 export const CURRENT_KEY = 'gb:current'
 const KEEPER_ON = process.env.NEXT_PUBLIC_KEEPER === 'on'
@@ -86,7 +87,7 @@ export default function AppShell({
           }}
         />
         {/* A second ocean under theirs was invisible but still animating. */}
-        {!ownWater && <div className="print:hidden"><WaveBackground /></div>}
+        {!ownWater && <div className="print:hidden" data-decor><WaveBackground /></div>}
         {/* The wordmark, in the same place on every page; pages start below
             it with pt-14. Own layer in route transitions, like the nav. */}
         <header
@@ -103,6 +104,7 @@ export default function AppShell({
           {children}
         </main>
         <AccountNotices />
+        <AmbientPill />
         <BottomNav />
       </div>
     </TitleContext.Provider>

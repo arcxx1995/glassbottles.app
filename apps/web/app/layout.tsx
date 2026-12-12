@@ -1,10 +1,11 @@
 import type { Metadata, Viewport } from 'next'
-import { Playfair_Display, DM_Sans, JetBrains_Mono } from 'next/font/google'
+import { Playfair_Display, DM_Sans, JetBrains_Mono, Atkinson_Hyperlegible, Lexend } from 'next/font/google'
 import { ReduxProvider } from '@/components/providers/ReduxProvider'
 import AuthProvider from '@/components/providers/AuthProvider'
 import { Analytics } from '@vercel/analytics/react'
 import { SpeedInsights } from '@vercel/speed-insights/next'
 import ConsentAnalytics from '@/components/providers/ConsentAnalytics'
+import { SENSORY_BOOT } from '@/lib/sensory'
 import './globals.css'
 
 // Unset in dev/preview → GA stays off, no junk hits.
@@ -29,6 +30,21 @@ const jetbrainsMono = JetBrains_Mono({
   // the display and UI faces on first paint.
   preload: false,
   variable: '--font-mono',
+})
+
+// Sensory Kit reading fonts (Wave 1). Not preloaded: the browser fetches one
+// only when someone picks it.
+const atkinson = Atkinson_Hyperlegible({
+  subsets: ['latin'],
+  weight: ['400', '700'],
+  preload: false,
+  variable: '--font-atkinson',
+})
+const lexend = Lexend({
+  subsets: ['latin'],
+  weight: ['400', '500', '600'],
+  preload: false,
+  variable: '--font-lexend',
 })
 
 const SITE_URL = 'https://glassbottles.app'
@@ -99,8 +115,14 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${playfair.variable} ${dmSans.variable} ${jetbrainsMono.variable}`}
+      className={`${playfair.variable} ${dmSans.variable} ${jetbrainsMono.variable} ${atkinson.variable} ${lexend.variable}`}
+      // The Sensory Kit boot script sets data-* on <html> before hydration.
+      suppressHydrationWarning
     >
+      <head>
+        {/* Sensory Kit: font, size, low-stim before first paint (no flash). */}
+        <script dangerouslySetInnerHTML={{ __html: SENSORY_BOOT }} />
+      </head>
       <body className="bg-ocean-deep text-sand font-ui antialiased">
         <ReduxProvider>
           <AuthProvider>{children}</AuthProvider>

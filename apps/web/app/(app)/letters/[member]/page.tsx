@@ -11,6 +11,7 @@ import CrisisSupport from '@/components/bottle/CrisisSupport'
 import AvatarBadge from '@/components/cabin/AvatarBadge'
 import { BatteryBadge } from '@/components/cabin/Battery'
 import ReportChips from '@/components/cabin/ReportChips'
+import ReadAloud from '@/components/shared/ReadAloud'
 import { HELD_COPY, checkMessage, type CheckResult } from '@/lib/messageCheck'
 import {
   useGetLetterThreadQuery,
@@ -108,6 +109,7 @@ export default function LetterThreadPage() {
                   className={l.mine ? 'ml-8 rounded-2xl bg-white/[0.05] p-4' : 'mr-8 rounded-2xl bg-[#efe3c8] p-4 text-[#3b3226]'}
                 >
                   <p className="whitespace-pre-wrap break-words font-display text-[15px] leading-relaxed">{l.body}</p>
+                  {!l.mine && <ReadAloud text={l.body} className="-ml-3" />}
                   <div className={`mt-2 flex items-center justify-between gap-2 font-ui text-[11px] ${l.mine ? 'text-sand/45' : 'text-[#3b3226]/60'}`}>
                     <span>
                       {l.mine

@@ -16,6 +16,14 @@ async function member(browser: Browser, name: string) {
   return { ...u, page, ctx }
 }
 
+// Earlier runs in the same half-hour slot leave people seated in its room:
+// empty them so each test starts with its own desks.
+async function emptyShiftRooms() {
+  const { data: rooms } = await admin.from('rooms').select('id').eq('kind', 'quiet_shift').is('finished_at', null)
+  const ids = (rooms ?? []).map((r) => r.id)
+  if (ids.length) await admin.from('room_members').update({ left_at: new Date().toISOString() }).in('room_id', ids).is('left_at', null)
+}
+
 async function moveRoom(room: string, startsIn: number, endsIn: number) {
   const at = (m: number) => new Date(Date.now() + m * 60_000).toISOString()
   const { error } = await admin.from('rooms').update({ starts_at: at(startsIn), ends_at: at(endsIn) }).eq('id', room)
@@ -23,6 +31,7 @@ async function moveRoom(room: string, startsIn: number, endsIn: number) {
 }
 
 test('two members share a Quiet Shift and become crew', async ({ browser }) => {
+  await emptyShiftRooms()
   const a = await member(browser, 'shift-a')
   const b = await member(browser, 'shift-b')
 
@@ -77,6 +86,7 @@ test('two members share a Quiet Shift and become crew', async ({ browser }) => {
 })
 
 test('drifting away leaves silently', async ({ browser }) => {
+  await emptyShiftRooms()
   const a = await member(browser, 'drift-a')
   const b = await member(browser, 'drift-b')
   await a.page.goto('/gatherings')

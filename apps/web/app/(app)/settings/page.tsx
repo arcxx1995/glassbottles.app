@@ -1,5 +1,6 @@
 'use client'
 
+import SensoryKit from '@/components/shared/SensoryKit'
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { motion, AnimatePresence } from 'motion/react'
@@ -717,6 +718,13 @@ export default function SettingsPage() {
             />
             <PushRow />
             <FeelRow />
+          </div>
+        </motion.section>
+
+        <motion.section {...staggerItem(3)}>
+          <SectionLabel>Sensory kit</SectionLabel>
+          <div className={CARD}>
+            <SensoryKit />
           </div>
         </motion.section>
 

@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/Button'
 import AvatarBadge from '@/components/cabin/AvatarBadge'
 import CabinRoom from '@/components/cabin/CabinRoom'
 import { BatteryBadge } from '@/components/cabin/Battery'
+import { WeatherBadge } from '@/components/cabin/Barometer'
 import { DriftwoodForm, DriftwoodList } from '@/components/cabin/DriftwoodWall'
 import { useGetCabinQuery, useWriteDriftwoodMutation } from '@/store/api/bottleApi'
 
@@ -43,7 +44,7 @@ export default function VisitCabinPage() {
               <AvatarBadge avatar={data.avatar} size={64} label={`${data.alias}’s avatar`} />
               <div className="min-w-0 flex-1">
                 <h2 className="font-display text-xl leading-tight text-sand">{data.alias}</h2>
-                <BatteryBadge level={data.battery} />
+                <span className="flex flex-wrap gap-x-3"><BatteryBadge level={data.battery} /><WeatherBadge weather={data.weather} /></span>
               </div>
             </div>
             <CabinRoom

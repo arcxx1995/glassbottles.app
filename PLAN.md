@@ -14,14 +14,14 @@ into §6 Decisions the same session, even before code exists.
 
 | Env | Branch / tip | DB migrations applied | What users get |
 |---|---|---|---|
-| Prod `glassbottles.app` | `origin/main` = `0417b66` (PR #8 email redesign) | prod DB has **001–069** (v2 + v3 schema present, dormant for main) | v1 ritual: Sea, Inbox, Settings; live filter + crisis hold + rate limit (PR #5–#7); 18+ gate; email v2 |
-| Test `test.glassbottles.app` | `origin/test` = `94c4086` (v3 C1–C4, released 2026-12-12) | same prod DB | v2 (Keeper, Shelf, currents, Atelier, Moby Dick) + v3 Cabin, Gather/Quiet Shift, crew, letters, battery, Crew + Driftwood walls. Harbour removed |
+| Prod `glassbottles.app` | `origin/main` = `0417b66` (PR #8 email redesign) | prod DB has **001–072** (v2 + v3 schema present, dormant for main) | v1 ritual: Sea, Inbox, Settings; live filter + crisis hold + rate limit (PR #5–#7); 18+ gate; email v2 |
+| Test `test.glassbottles.app` | `origin/test` = `4416127` (v3 C1–C5, released 2026-12-12) | same prod DB | v2 (Keeper, Shelf, currents, Atelier, Moby Dick) + v3 Cabin, Gather (Quiet Shift, Deep Water, Chain Story, Sand Drawing), crew, letters, battery, walls, keepsakes. Harbour removed |
 | Admin `vvs.glassbottles.app` | `origin/test` | same prod DB | vvs console (065). DNS CNAME resolves (seen 2026-12-12); login page redirects as expected |
 
-- Next free migration number: **073** (055–069 on `test` + prod DB; **070–072** = `feat/v3-play`, unreleased; never reuse a number).
+- Next free migration number: **073** (055–072 on `test` + prod DB; never reuse a number).
 - Edge functions deployed to prod project: check-message, screen-bottle (v3: + Cabin notes, 2026-12-12),
   notify-receiver, moderation-alert, push-notify (old version on purpose), spark, notify-kayak,
-  notify-account, push-gathering (v3, 2026-12-12). `notify-kayak` is dormant: delete on go-ahead.
+  notify-account, push-gathering (v3, 2026-12-12), screen-drawing (v3 C5, 2026-12-12). `notify-kayak` is dormant: delete on go-ahead.
 - `app_settings.auto_suspend_on_strikes` = ON (until vvs cutover).
 
 ---
@@ -33,7 +33,7 @@ into §6 Decisions the same session, even before code exists.
 | `~/Documents/glassbottlesapp` | `feat/check-rate-limit` | `origin/main` is 3 ahead (PR #8). Branch has `5a861ac` consent button full width, `8aad5af` held-draft edit restores Seal & Throw (on test as `16bd1ff`/`0cde9b4`) + docs commit | Rebase onto `origin/main`, PR → main (needs go-ahead) |
 | `~/Documents/glassbottles-v3` | `feat/v3-remove-harbour` | v3 **C1**, local only, off `origin/test` `0cde9b4`: `d120e6d` client drops Harbour/Kayak, `b6afe92` mig 066, + docs commit. Verified on isolated stack gbv3 (593xx): tsc, lint, 143 vitest, 21 SQL tests, 36 Playwright desktop | Go-ahead → push test (client) → `db push` 066 → delete `notify-kayak` |
 | `~/Documents/glassbottles-cabin` | `feat/v3-cabin` | v3 **C2**, rebased on `feat/v3-remove-harbour` docs: `ce41a82` (was `082be39`) Cabin with alias, avatar, pinned note — `/cabin`, `components/cabin`, `lib/avatar`, `lib/cabin`, mig 067 + test, `e2e/cabin.spec.ts`, screen-bottle screens Cabin notes | Release after C1 |
-| `~/Documents/glassbottles-play` | `feat/v3-play` | v3 **C5a**, off `e851c5f`: mig 070 tables (find/open, wait ≤15 min, begin when full or on Begin), Deep Water (200-card deck, turns, answers screened via `room_lines`), `wake_members` shared, `stayed()` needs a real end; lobby card, waiting table, Deep Water room, `KeepInTouch` component; push-gathering + screen-bottle updated. Verified on scratch gbplay (643xx): 25 SQL files, 147 vitest, tsc, lint, full desktop e2e 62 passed, deep-water/gatherings/letters/cabin on 3 devices + **C5b** mig 071 Chain Story (turns, openers, keepsakes in Cabin) + Sand prompts; 26 SQL files, full desktop e2e 63 passed, chain/deep/gatherings on 3 devices + **C5c** mig 072 Sand Drawing (live strokes, undo, drawings vision-screened by new edge fn `screen-drawing`, keepsakes); 27 SQL files, 151 vitest, full desktop e2e 64 passed, sand/chain/deep on 3 devices | **Deck review** → go-ahead → deploy `screen-bottle`, `push-gathering`, `screen-drawing` → `db push` 070–072 → ff test |
+| `~/Documents/glassbottles-play` | `feat/v3-play` | v3 **C5a**, off `e851c5f`: mig 070 tables (find/open, wait ≤15 min, begin when full or on Begin), Deep Water (200-card deck, turns, answers screened via `room_lines`), `wake_members` shared, `stayed()` needs a real end; lobby card, waiting table, Deep Water room, `KeepInTouch` component; push-gathering + screen-bottle updated. Verified on scratch gbplay (643xx): 25 SQL files, 147 vitest, tsc, lint, full desktop e2e 62 passed, deep-water/gatherings/letters/cabin on 3 devices + **C5b** mig 071 Chain Story (turns, openers, keepsakes in Cabin) + Sand prompts; 26 SQL files, full desktop e2e 63 passed, chain/deep/gatherings on 3 devices + **C5c** mig 072 Sand Drawing (live strokes, undo, drawings vision-screened by new edge fn `screen-drawing`, keepsakes); 27 SQL files, 151 vitest, full desktop e2e 64 passed, sand/chain/deep on 3 devices | **Released to test 2026-12-12** (3 functions deployed, 070–072 in prod DB, test = `4416127`). Next: Wave 1 |
 | `~/Documents/glassbottles-letters` | `feat/v3-letters` | v3 **C4**, off `2de5b74`: mig 069 letters (crew-only, ≤1,000 chars, 1/day per crewmate, ≥1 h or slow = their 8 am, no receipts), social battery (Half again at local 6 am), Crew wall (pick ≤8), Driftwood wall (1 line/week), crew Cabin visits, reports → `user_reports`; `/letters`, `/letters/[member]`, `/cabin/[member]`, Cabin tab badge. Verified on scratch stack gbletters (633xx): 24 SQL test files, 147 vitest, tsc, lint, letters/gatherings/cabin specs on 3 devices, full desktop e2e (2 load/race failures fixed and re-run green) | **Released to test 2026-12-12** (screen-bottle redeployed, 069 in prod DB, test = `94c4086`) |
 | `~/Documents/glassbottles-crew` | `feat/v3-quiet-shift` | v3 **C3**, off `ce41a82`: mig 068 gatherings (rooms, Quiet Shift every :00/:30 UTC + start now, private goals + lanterns, drift away, Keep in touch → crew, `activity_runs`, `close-rooms` cron, `room:<id>` Realtime hint), edge fn `push-gathering`, `/gatherings` + `/gatherings/[room]`, crew list on `/cabin`, Gather tab. Verified on scratch stack gbcrew (623xx): 23 SQL test files, 147 vitest, tsc, lint, full desktop e2e + gatherings/cabin on 3 devices | Release after C2: deploy `push-gathering` → `db push` 068 → push client |
 | `~/Documents/glassbottles-harbour` | `fix/currents-polish` | `b7a9914`, local only: current picker under the text box, full-screen picker, theme survives tab/browser switch. Based on `a9bcf5a` | Rebase on `origin/test`, go-ahead, fast-forward test |
@@ -47,8 +47,6 @@ Local `main` is stale (`12ed71f`); always branch from `origin/main`. v3 branches
 
 ## 3. Waiting on the user
 
-- [ ] **Go-ahead:** release v3 C5 (Deep Water, Chain Story, Sand Drawing) to test: 3 edge functions → `db push` 070–072 → ff test.
-- [ ] **Review:** Deep Water deck, 200 cards (https://claude.ai/artifact/JKdf3BzUdD6j7mC3a1eGpt) — numbers to cut or reword.
 - [ ] **Go-ahead:** delete the dormant `notify-kayak` edge function (066 is live; nothing calls it).
 - [ ] **Admin password:** the admin account is Google-only; vvs is password-only. Set one via
       "Forgot password" on the main site (agents never set or handle it).
@@ -76,8 +74,7 @@ Local `main` is stale (`12ed71f`); always branch from `origin/main`. v3 branches
 
 **v3 line** (AGENTS.md §7.8; one worktree per phase/wave, each prod step needs go-ahead)
 7. Member gate rename (`is_keeper` → `is_member`) + new Dodo products ($4.99 / $39 / $79).
-8. **C1–C4 released to test 2026-12-12** (`94c4086`; 066–069 in prod DB; screen-bottle + push-gathering deployed). Live two-account check of Cabin, Quiet Shift and letters on test still to do.
-10. **C5** Deep Water, Sand Drawing, Chain Story; `screen-drawing` + live line screening; vvs room reports.
+8. **C1–C5 released to test 2026-12-12** (`4416127`; 066–072 in prod DB; screen-bottle, push-gathering, screen-drawing deployed). Live two-account check on test still to do (Cabin, Quiet Shift, letters, the three tables, one real Sand Drawing through screen-drawing).
 11. **Waves 1–5** (get things done → meet people → play together → crew life → Cabin & seasons).
 12. Free peek + anonymous gift membership + landing rewrite → v2/v3 → main merge once Dodo is live
     (expected conflicts: terms, privacy, sign-up, ReceivedBottle, bottleApi, home; HeldNotice copy for
@@ -109,6 +106,7 @@ Local `main` is stale (`12ed71f`); always branch from `origin/main`. v3 branches
 
 Format: `- YYYY-MM-DD · topic · decision — where it's recorded`. Settled: don't re-ask.
 
+- 2026-12-12 · v3 C5 · Deep Water deck (200 cards) approved as written; C5 released to test — memory `v3-25-features-decisions.md`
 - 2026-12-12 · v3 C5 · Deep Water = curated ~200 cards in 3 levels, reviewed by the user, no runtime AI;
   Sand Drawing = one sand pen, 6 colours, undo, vision-screened before saving; Chain Story = live, 3–5
   people, 60 s a line, 6 rounds — memory `v3-25-features-decisions.md`
@@ -141,6 +139,7 @@ Older decisions: see memory files listed in `MEMORY.md` (v2 Keeper, Shelf, no co
 
 Format: `- YYYY-MM-DD · branch · type(scope): subject — why/effect`
 
+- 2026-12-12 · feat/v3-play · docs(plan): v3 C5 released to test (4416127), 070–072 in prod DB, screen-drawing deployed; deck approved as written
 - 2026-12-12 · feat/v3-play · feat(gatherings,db,functions): Sand Drawing with a vision screen for kept drawings — C5c (mig 072; new edge fn screen-drawing; OpenRouter image input)
 - 2026-12-12 · feat/v3-play · feat(gatherings,db): Chain Story tables and story keepsakes — C5b: a minute a turn, six rounds, screened lines, stories kept in Cabins (mig 071)
 - 2026-12-12 · feat/v3-play · chore: drop a committed __pycache__ file, ignore __pycache__/

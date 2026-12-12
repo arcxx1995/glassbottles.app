@@ -133,13 +133,13 @@ export interface GatheringRoomSummary {
   here: number
   started_by_member: boolean
 }
-export type TableKind = 'deep_water' | 'chain_story' | 'sand_drawing' | 'tidy_tide'
+export type TableKind = 'deep_water' | 'chain_story' | 'sand_drawing' | 'tidy_tide' | 'blackout_tide' | 'sea_shanty' | 'constellation'
 export interface Gatherings {
   server_now: string
   next_shift: string
   wake_me: boolean
   current: string | null
-  current_kind: 'quiet_shift' | TableKind | null
+  current_kind: 'quiet_shift' | 'night_watch' | TableKind | null
   rooms: GatheringRoomSummary[]
   /** Tables waiting for company, by kind (070). */
   waiting: Partial<Record<TableKind, number>>
@@ -181,11 +181,19 @@ export interface StoryLine {
 export interface Keepsakes {
   stories: { id: string; at: string; prompt: string; lines: { alias: string; body: string }[] }[]
   drawings: { id: string; at: string; prompt: string | null; strokes: { c: number; p: [number, number][] }[] }[]
+  /** Wave 3a (076). */
+  poems?: { id: string; at: string; page: string; source: string; author: string; poems: BlackoutPoem[] | null }[]
+  loops?: { id: string; at: string; rows: ShantyRow[] | null }[]
+  skies?: { id: string; at: string; shapes: { alias: string; mine: boolean; stars: number[]; myth: string }[] | null }[]
 }
+export interface BlackoutPoem { alias: string; mine: boolean; words: number[] }
+export interface ShantyRow { instrument: number; steps: number; alias?: string; mine?: boolean }
+export interface WatchLine { id: string; alias: string; mine: boolean; preset: number | null; body: string | null; state: 'ok' | 'pending' | 'held'; reason: string | null }
+export interface SkyShape { alias: string; mine: boolean; stars: number[]; named: boolean; myth: string | null; state: 'pending' | 'ok' | 'held' | null; reason: string | null }
 export interface SandStroke { id: number; c: number; p: [number, number][]; mine: boolean }
 export interface Room {
   id: string
-  kind: 'quiet_shift' | TableKind
+  kind: 'quiet_shift' | 'night_watch' | TableKind
   length: number
   /** Null while a table waits for company (070). */
   starts_at: string | null
@@ -204,6 +212,13 @@ export interface Room {
   writer?: string | null
   wrote_this_turn?: boolean
   lines?: StoryLine[]
+  /** Wave 3a (076). Night Watch returns WatchLine[] in `lines`. */
+  wrote_free_line?: boolean
+  page?: { body: string; source: string; author: string } | null
+  my_words?: number[]
+  gallery?: BlackoutPoem[] | null
+  rows?: ShantyRow[]
+  shapes?: SkyShape[]
   me: { id: string; goal: string | null; done: boolean; here: boolean; stayed: boolean }
   seats: RoomSeat[]
 }
@@ -263,7 +278,8 @@ export interface VisitCabin {
 export interface Crew { cap: number; crew: CrewMate[] }
 
 // Wave 2, meet people (075).
-export type RoomKind = 'quiet_shift' | 'deep_water' | 'chain_story' | 'sand_drawing' | 'tidy_tide'
+export type RoomKind = 'quiet_shift' | 'deep_water' | 'chain_story' | 'sand_drawing' | 'tidy_tide' | 'night_watch'
+  | 'blackout_tide' | 'sea_shanty' | 'constellation'
 export interface DeckMate {
   id: string
   alias: string
@@ -1060,6 +1076,35 @@ export const bottleApi = createApi({
       invalidatesTags: ['PenPal', 'Crew', 'Deck'],
     }),
 
+    // Wave 3a, play together (076).
+    getNightWatch: builder.query<{ open: boolean; here: number }, void>({
+      queryFn: () => rpc<{ open: boolean; here: number }>('get_night_watch'),
+      providesTags: ['Gatherings'],
+    }),
+    joinNightWatch: builder.mutation<string, void>({
+      queryFn: () => rpc<string>('join_night_watch'),
+      invalidatesTags: ['Gatherings'],
+    }),
+    postWatchLine: builder.mutation<void, { room: string; preset: number | null; body: string | null }>({
+      queryFn: ({ room, preset, body }) => rpc<void>('post_watch_line', { p_room: room, p_preset: preset, p_body: body }),
+      invalidatesTags: (_r, _e, { room }) => [{ type: 'Room', id: room }],
+    }),
+    saveBlackout: builder.mutation<void, { room: string; words: number[] }>({
+      queryFn: ({ room, words }) => rpc<void>('save_blackout', { p_room: room, p_words: words }),
+    }),
+    setShantyRow: builder.mutation<void, { room: string; instrument: number; steps: number }>({
+      queryFn: ({ room, instrument, steps }) => rpc<void>('set_shanty_row', { p_room: room, p_instrument: instrument, p_steps: steps }),
+      invalidatesTags: (_r, _e, { room }) => [{ type: 'Room', id: room }],
+    }),
+    saveConstellation: builder.mutation<void, { room: string; stars: number[] }>({
+      queryFn: ({ room, stars }) => rpc<void>('save_constellation', { p_room: room, p_stars: stars }),
+      invalidatesTags: (_r, _e, { room }) => [{ type: 'Room', id: room }],
+    }),
+    nameConstellation: builder.mutation<void, { room: string; name: string; myth: string }>({
+      queryFn: ({ room, name, myth }) => rpc<void>('name_constellation', { p_room: room, p_name: name, p_myth: myth }),
+      invalidatesTags: (_r, _e, { room }) => [{ type: 'Room', id: room }],
+    }),
+
     blockBottleSender: builder.mutation<boolean, string>({
       queryFn: (bottle) => rpc<boolean>('block_bottle_sender', { p_bottle_id: bottle }),
     }),
@@ -1175,6 +1220,13 @@ export const {
   useSendPenPalLetterMutation,
   useMarkPenPalReadMutation,
   useKeepPenPalMutation,
+  useGetNightWatchQuery,
+  useJoinNightWatchMutation,
+  usePostWatchLineMutation,
+  useSaveBlackoutMutation,
+  useSetShantyRowMutation,
+  useSaveConstellationMutation,
+  useNameConstellationMutation,
 } = bottleApi
 
 async function putCabin(

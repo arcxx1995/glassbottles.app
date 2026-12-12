@@ -38,6 +38,21 @@ const WAKE: Record<string, (room: string) => Payload> = {
     body: 'A member opened a Sand Drawing table. Ten minutes, no words needed.',
     url: `/gatherings/${room}`,
   }),
+  blackout_tide: (room) => ({
+    title: 'A Blackout Tide is starting',
+    body: 'One old page, ten minutes. Keep the words you like; the rest goes dark.',
+    url: `/gatherings/${room}`,
+  }),
+  sea_shanty: (room) => ({
+    title: 'Someone is making a sea shanty',
+    body: 'A member opened a Sea Shanty table. Pick an instrument, tap a few beats.',
+    url: `/gatherings/${room}`,
+  }),
+  constellation: (room) => ({
+    title: 'Constellation Night is gathering',
+    body: 'Join a few stars into a shape and give it a name.',
+    url: `/gatherings/${room}`,
+  }),
 }
 
 const ROUTINE: Payload = {
@@ -48,7 +63,8 @@ const ROUTINE: Payload = {
 
 const ACTIVITY: Record<string, string> = {
   quiet_shift: 'a Quiet Shift', deep_water: 'Deep Water', chain_story: 'a Chain Story',
-  sand_drawing: 'a Sand Drawing', tidy_tide: 'a Tidy Tide',
+  sand_drawing: 'a Sand Drawing', tidy_tide: 'a Tidy Tide', blackout_tide: 'a Blackout Tide',
+  sea_shanty: 'a Sea Shanty', constellation: 'Constellation Night',
 }
 
 const UUID = /^[0-9a-f-]{36}$/i

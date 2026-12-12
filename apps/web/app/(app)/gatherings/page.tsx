@@ -15,6 +15,8 @@ import type { RoomKind } from '@/store/api/bottleApi'
 import { enablePush, getPushState } from '@/lib/push'
 import {
   useGetGatheringsQuery,
+  useGetNightWatchQuery,
+  useJoinNightWatchMutation,
   useJoinNextShiftMutation,
   useFindTableMutation,
   useJoinRoomMutation,
@@ -65,6 +67,14 @@ export default function GatheringsPage() {
   const [startNow, startNowState] = useStartShiftNowMutation()
   const [findTable, findState] = useFindTableMutation()
   const [setWake] = useSetWakeMeMutation()
+  const { data: watch } = useGetNightWatchQuery(undefined, {
+    skip: !KEEPER_ON || !data,
+    // The card appears at 23:00 your time and goes at 04:00.
+    // eslint-disable-next-line no-restricted-syntax -- polls a Supabase RPC (queryFn), not a Vercel /api route
+    pollingInterval: 300_000,
+    skipPollingIfUnfocused: true,
+  })
+  const [joinWatch, joinWatchState] = useJoinNightWatchMutation()
   const [wakeNote, setWakeNote] = useState<string | null>(null)
 
   const locked = !!error && ((error as { error?: string }).error ?? '').includes('members_only')
@@ -130,11 +140,29 @@ export default function GatheringsPage() {
               : data.current_kind === 'chain_story' ? 'You have a seat at a Chain Story table.'
               : data.current_kind === 'sand_drawing' ? 'You have a spot at a Sand Drawing table.'
               : data.current_kind === 'tidy_tide' ? 'You’re in a Tidy Tide.'
+              : data.current_kind === 'night_watch' ? 'You’re keeping Night Watch.'
+              : data.current_kind === 'blackout_tide' ? 'You have a seat at a Blackout Tide.'
+              : data.current_kind === 'sea_shanty' ? 'You have an instrument at a Sea Shanty.'
+              : data.current_kind === 'constellation' ? 'You have a place at Constellation Night.'
               : 'You have a desk in a Quiet Shift.'}{' '}
             <span className="text-seafoam">Go back to it</span>
           </Link>
         )}
 
+        {data && watch?.open && (
+          <section className="rounded-3xl bg-[#0d1726] p-5 space-y-3 ring-1 ring-amber-200/15" aria-labelledby="nw-title">
+            <div className="space-y-1">
+              <h2 id="nw-title" className="font-display text-xl text-sand">Night Watch</h2>
+              <p className="font-ui text-sm leading-relaxed text-sand/60">
+                Up late? Sit by the lantern with others who are awake. Say as little as you like. Open until 4 am your time.
+              </p>
+            </div>
+            {watch.here > 0 && <p className="font-ui text-sm text-amber-200/80" aria-live="polite">{watch.here === 1 ? 'One person is keeping watch.' : `${watch.here} people are keeping watch.`}</p>}
+            <Button className="w-full" variant="glass" disabled={busy || joinWatchState.isLoading} onClick={() => go(joinWatch())}>
+              Sit by the lantern
+            </Button>
+          </section>
+        )}
         {data && <OnDeck myRoom={data.current ?? null} />}
         {data && (
           <Noticeboard
@@ -242,6 +270,26 @@ export default function GatheringsPage() {
             <Button className="w-full" variant="glass" disabled={busy} onClick={() => go(findTable('sand_drawing'))}>
               Join a drawing table
             </Button>
+          </section>
+        )}
+
+        {data && (
+          <section className="space-y-3" aria-labelledby="play-title">
+            <h2 id="play-title" className="font-ui text-xs font-medium text-sand/60">Play together</h2>
+            {([
+              ['blackout_tide', 'Blackout Tide', 'Two to six people, one old page, ten minutes. Keep the words you like; the rest goes dark.', 'Join a Blackout Tide', 'Someone has a page open.'],
+              ['sea_shanty', 'Sea Shanty', 'Up to four people, five sea instruments, one loop. Every note is in the same key, so nothing clashes.', 'Join a Sea Shanty', 'Someone is tapping out a rhythm.'],
+              ['constellation', 'Constellation Night', 'Three to five people, one sky. Join stars into a shape and name it with a line of myth.', 'Join Constellation Night', 'Someone is looking at the stars.'],
+            ] as const).map(([kind, title, blurb, cta, waiting]) => (
+              <div key={kind} className="rounded-3xl bg-white/[0.04] p-5 space-y-3">
+                <div className="space-y-1">
+                  <h3 className="font-display text-xl text-sand">{title}</h3>
+                  <p className="font-ui text-sm leading-relaxed text-sand/60">{blurb}</p>
+                </div>
+                {!!data.waiting[kind] && <p className="font-ui text-sm text-seafoam" aria-live="polite">{waiting}</p>}
+                <Button className="w-full" variant="glass" disabled={busy} onClick={() => go(findTable(kind))}>{cta}</Button>
+              </div>
+            ))}
           </section>
         )}
 

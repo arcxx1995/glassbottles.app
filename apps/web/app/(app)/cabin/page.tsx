@@ -20,6 +20,9 @@ import Barometer, { WeatherBadge } from '@/components/cabin/Barometer'
 import CrewWallPicker from '@/components/cabin/CrewWallPicker'
 import { DriftwoodList } from '@/components/cabin/DriftwoodWall'
 import Pebble from '@/components/cabin/Pebble'
+import { BlackoutPage } from '@/components/gatherings/BlackoutRoom'
+import { LoopPlayer } from '@/components/gatherings/ShantyRoom'
+import { Myths, Sky } from '@/components/gatherings/ConstellationRoom'
 import { sandSvg } from '@/lib/sand'
 import { HELD_COPY } from '@/lib/messageCheck'
 import { ACCENTS, type Accent } from '@/lib/avatar/avatar'
@@ -293,6 +296,59 @@ export default function CabinPage() {
                         />
                         {d.prompt && <figcaption className="truncate font-ui text-[11px] text-sand/55">{d.prompt}</figcaption>}
                       </figure>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
+            {/* Keepsakes (076): blackout poems, shanty loops, skies. */}
+            {!!keepsakes?.poems?.length && (
+              <section className="space-y-2" aria-labelledby="kp-title">
+                <h2 id="kp-title" className="font-ui text-xs font-medium text-sand/60">Blackout poems</h2>
+                <ul className="space-y-2">
+                  {keepsakes.poems.map((pg) => (
+                    <li key={pg.id}>
+                      <details className="rounded-2xl bg-white/[0.04] p-4">
+                        <summary className="cursor-pointer list-none font-ui text-sm text-sand/85 outline-none focus-visible:ring-2 focus-visible:ring-seafoam/60 rounded-lg">
+                          {pg.source}, {pg.author}
+                          <span className="block text-[11px] text-sand/50">{new Date(pg.at).toLocaleDateString([], { month: 'short', day: 'numeric' })} · {(pg.poems ?? []).length} poems · tap to read</span>
+                        </summary>
+                        <div className="mt-3 space-y-3">
+                          {(pg.poems ?? []).map((q) => (
+                            <figure key={q.alias} className="space-y-1">
+                              <BlackoutPage body={pg.page} kept={q.words} label={`${q.mine ? 'Your' : `${q.alias}’s`} poem`} />
+                              <figcaption className="font-ui text-[11px] text-sand/50">{q.mine ? 'Yours' : q.alias}</figcaption>
+                            </figure>
+                          ))}
+                        </div>
+                      </details>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+            {!!keepsakes?.loops?.length && (
+              <section className="space-y-2" aria-labelledby="kl-title">
+                <h2 id="kl-title" className="font-ui text-xs font-medium text-sand/60">Shanties</h2>
+                <ul className="space-y-3">
+                  {keepsakes.loops.map((lp) => (
+                    <li key={lp.id} className="rounded-2xl bg-white/[0.04] p-4 space-y-2">
+                      <p className="font-ui text-[11px] text-sand/50">{new Date(lp.at).toLocaleDateString([], { month: 'short', day: 'numeric' })}</p>
+                      <LoopPlayer rows={lp.rows ?? []} label={`the shanty from ${new Date(lp.at).toLocaleDateString([], { month: 'short', day: 'numeric' })}`} />
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+            {!!keepsakes?.skies?.length && (
+              <section className="space-y-2" aria-labelledby="ky-title">
+                <h2 id="ky-title" className="font-ui text-xs font-medium text-sand/60">Skies</h2>
+                <ul className="space-y-3">
+                  {keepsakes.skies.map((sk) => (
+                    <li key={sk.id} className="space-y-2">
+                      <Sky seed={sk.id} shapes={sk.shapes ?? []} label={`Constellations from ${new Date(sk.at).toLocaleDateString([], { month: 'short', day: 'numeric' })}`} />
+                      <Myths shapes={sk.shapes ?? []} />
                     </li>
                   ))}
                 </ul>

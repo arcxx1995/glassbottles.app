@@ -15,10 +15,10 @@ into §6 Decisions the same session, even before code exists.
 | Env | Branch / tip | DB migrations applied | What users get |
 |---|---|---|---|
 | Prod `glassbottles.app` | `origin/main` = `0417b66` (PR #8 email redesign) | prod DB has **001–073** (v2 + v3 schema present, dormant for main) | v1 ritual: Sea, Inbox, Settings; live filter + crisis hold + rate limit (PR #5–#7); 18+ gate; email v2 |
-| Test `test.glassbottles.app` | `origin/test` = `78d0f40` (v3 C1–C5 + Waves 1–2, released 2026-12-12) | same prod DB | v2 (Keeper, Shelf, currents, Atelier, Moby Dick) + v3 Cabin, Gather (Quiet Shift, Deep Water, Chain Story, Sand Drawing), crew, letters, battery, walls, keepsakes, Sensory Kit, Barometer, Untangler, Tidy Tide, Routines, the Deck, Noticeboard, interests, Open House, Strangers at Sea, daily digest. Harbour removed |
+| Test `test.glassbottles.app` | `origin/test` = `146e50f` (v3 C1–C5 + Waves 1–2, released 2026-12-12) | same prod DB | v2 (Keeper, Shelf, currents, Atelier, Moby Dick) + v3 Cabin, Gather (Quiet Shift, Deep Water, Chain Story, Sand Drawing), crew, letters, battery, walls, keepsakes, Sensory Kit, Barometer, Untangler, Tidy Tide, Routines, the Deck, Noticeboard, interests, Open House, Strangers at Sea, daily digest. Harbour removed |
 | Admin `vvs.glassbottles.app` | `origin/test` | same prod DB | vvs console (065). DNS CNAME resolves (seen 2026-12-12); login page redirects as expected |
 
-- Next free migration number: **076** (055–073 and 075 on `test` + prod DB; **074** = `feat/v3-landing` founding interest, unreleased; never reuse a number). 075 landed before 074, so `db push` of 074 needs `--include-all`.
+- Next free migration number: **077** (055–073 and 075 on `test` + prod DB; **074** = `feat/v3-landing` founding interest, unreleased; **076** = `feat/v3-wave3a`, unreleased; never reuse a number). 075 landed before 074, so `db push` of 074 needs `--include-all`.
 - Edge functions deployed to prod project: check-message, screen-bottle (v3: + Cabin notes, 2026-12-12),
   notify-receiver, moderation-alert, push-notify (old version on purpose), spark, notify-kayak,
   notify-account, push-gathering (v3, 2026-12-12), screen-drawing (v3 C5, 2026-12-12), untangle (v3 Wave 1, redeployed with Wave 2), send-digest (v3 Wave 2, 2026-12-12). `notify-kayak` is dormant: delete on go-ahead.
@@ -33,6 +33,7 @@ into §6 Decisions the same session, even before code exists.
 | `~/Documents/glassbottlesapp` | `feat/check-rate-limit` | `origin/main` is 3 ahead (PR #8). Branch has `5a861ac` consent button full width, `8aad5af` held-draft edit restores Seal & Throw (on test as `16bd1ff`/`0cde9b4`) + docs commit | Rebase onto `origin/main`, PR → main (needs go-ahead) |
 | `~/Documents/glassbottles-v3` | `feat/v3-remove-harbour` | v3 **C1**, local only, off `origin/test` `0cde9b4`: `d120e6d` client drops Harbour/Kayak, `b6afe92` mig 066, + docs commit. Verified on isolated stack gbv3 (593xx): tsc, lint, 143 vitest, 21 SQL tests, 36 Playwright desktop | Go-ahead → push test (client) → `db push` 066 → delete `notify-kayak` |
 | `~/Documents/glassbottles-cabin` | `feat/v3-cabin` | v3 **C2**, rebased on `feat/v3-remove-harbour` docs: `ce41a82` (was `082be39`) Cabin with alias, avatar, pinned note — `/cabin`, `components/cabin`, `lib/avatar`, `lib/cabin`, mig 067 + test, `e2e/cabin.spec.ts`, screen-bottle screens Cabin notes | Release after C1 |
+| `~/Documents/glassbottles-wave3` | `feat/v3-wave3a` | v3 **Wave 3a**, off `146e50f`: mig 076 — Night Watch (Gather card only 23:00–04:00 local, room ≤12 for an hour, 10 preset lines + one screened free line a visit, helplines pinned, crisis → held), Blackout Tide (table 2–6, 10 min, 36 public-domain pages in `blackout_pages`, poem = word indices, gallery at the end), Sea Shanty (table ≤4, 10 min, 5 Web Audio instruments in D minor pentatonic, 16-step rows as bitmasks), Constellation Night (table 3–5, 15 min, 40-star field seeded from the room id, shapes + one screened "name\nmyth" line); all kept in Cabins. `push-gathering` learns the new tables. Verified on scratch `gbwave2` (643xx, reset to 001–076): 30 SQL files, 168 vitest, tsc, lint, wave3a on 3 devices (12), full desktop e2e 77 | Your look → go-ahead → deploy `push-gathering` → `db push` 076 (prod DB) → fast-forward test |
 | `~/Documents/glassbottles-wave2` | `feat/v3-wave2` | v3 **Wave 2**, off `0afc39c`: mig 075 — the Deck (crew seen ≤2 min via a 60 s focused check-in, weather, battery, current activity; wave, walk in, ask to join), Noticeboard (structured; now = the room you're in, later = Quiet Shift at a :00/:30 slot ≤12 h; crew see it first, others after 3/30 min, Low sees none; crew pinged for "now"; reminder cron), Interest Islands (≤5 fixed tags), Open House (wander + one pebble a day, owner never sees who), Strangers at Sea (Monday matching, 3 letters each over 2 weeks, mutual keep → crew), daily digest (hour default 18:00, push else email; new edge fn `send-digest`), Untangler cap now counts uses. Verified on scratch `gbwave2` (643xx): 29 SQL files, 161 vitest, tsc, lint, wave2 + gatherings on 3 devices (21), full desktop e2e 73 | **Released to test 2026-12-12** (send-digest, push-gathering, untangle deployed; 075 in prod DB; test = `78d0f40`). Live check passed: Gather shows Deck + Noticeboard, Strangers at Sea, Wander (no open Cabins yet), Settings section saves; anon calls refused. Local: Settings card padding fix + these docs, not pushed |
 | `~/Documents/glassbottles-wave1` | `feat/v3-wave1` | v3 **Wave 1**, off `778b3a4`: Sensory Kit (free, browser-only: reading font, text size, low stimulus, read-aloud, sea sounds), mig 073 (Barometer, Task Untangler + edge fn `untangle`, Tidy Tide, Anchor Routines with reminders; NULL-safe 067 checks). Verified on scratch `gbwave1` (653xx, `~/Documents/.gb-scratch`): 28 SQL files, 157 vitest, tsc, lint, wave1/deep/gatherings on 3 devices, full desktop e2e 68 + gatherings re-run | **Released to test 2026-12-12** (untangle + push-gathering deployed, 073 in prod DB, test = `13b0054`). Live check passed: a real untangle (7 steps), tick saved, delete |
 | `~/Documents/glassbottles-play` | `feat/v3-play` | v3 **C5a**, off `e851c5f`: mig 070 tables (find/open, wait ≤15 min, begin when full or on Begin), Deep Water (200-card deck, turns, answers screened via `room_lines`), `wake_members` shared, `stayed()` needs a real end; lobby card, waiting table, Deep Water room, `KeepInTouch` component; push-gathering + screen-bottle updated. Verified on scratch gbplay (643xx): 25 SQL files, 147 vitest, tsc, lint, full desktop e2e 62 passed, deep-water/gatherings/letters/cabin on 3 devices + **C5b** mig 071 Chain Story (turns, openers, keepsakes in Cabin) + Sand prompts; 26 SQL files, full desktop e2e 63 passed, chain/deep/gatherings on 3 devices + **C5c** mig 072 Sand Drawing (live strokes, undo, drawings vision-screened by new edge fn `screen-drawing`, keepsakes); 27 SQL files, 151 vitest, full desktop e2e 64 passed, sand/chain/deep on 3 devices | **Released to test 2026-12-12** (3 functions deployed, 070–072 in prod DB, test = `4416127`). Next: Wave 1 |
@@ -49,7 +50,7 @@ Local `main` is stale (`12ed71f`); always branch from `origin/main`. v3 branches
 
 ## 3. Waiting on the user
 
-- [ ] **Go-ahead:** push the Wave 2 follow-up (Settings "Meeting people" card padding + docs) to test.
+- [ ] **Look + go-ahead:** release v3 Wave 3a (`feat/v3-wave3a`): deploy `push-gathering` → `db push` 076 on the prod DB → fast-forward test.
 - [ ] **Go-ahead:** delete the dormant `notify-kayak` edge function (066 is live; nothing calls it).
 - [ ] **Admin password:** the admin account is Google-only; vvs is password-only. Set one via
       "Forgot password" on the main site (agents never set or handle it).
@@ -78,7 +79,7 @@ Local `main` is stale (`12ed71f`); always branch from `origin/main`. v3 branches
 **v3 line** (AGENTS.md §7.8; one worktree per phase/wave, each prod step needs go-ahead)
 7. Member gate rename (`is_keeper` → `is_member`) + new Dodo products ($4.99 / $39 / $79).
 8. **C1–C5 released to test 2026-12-12** (`4416127`; 066–072 in prod DB; screen-bottle, push-gathering, screen-drawing deployed). Live two-account check on test still to do (Cabin, Quiet Shift, letters, the three tables, one real Sand Drawing through screen-drawing).
-11. **Waves 1–5** — Wave 1 released; Wave 2 released to test (get things done → meet people → play together → crew life → Cabin & seasons).
+11. **Waves 1–5** — Wave 1 released; Waves 1–2 released to test; Wave 3a built on `feat/v3-wave3a` (local); 3b next (Echoes, Quiz) (get things done → meet people → play together → crew life → Cabin & seasons).
 12. Free peek + anonymous gift membership + landing rewrite → v2/v3 → main merge once Dodo is live
     (expected conflicts: terms, privacy, sign-up, ReceivedBottle, bottleApi, home; HeldNotice copy for
     `minor` / `review`; prod needs Member + Dodo + VAPID env in Production scope).
@@ -102,6 +103,8 @@ Local `main` is stale (`12ed71f`); always branch from `origin/main`. v3 branches
 - Sensory Kit prefs are per device (localStorage); sync via `member_profiles` if asked.
 - Untangler delete-resets-cap and first-step size: fixed on `feat/v3-wave2` (075 counts uses; prompt asks for a one-hand first step), live once Wave 2 ships.
 - Wave 2 unverified (local and live): `send-digest` delivery and the crew "now" push (no edge runtime in the scratch stack); the wave toast over Realtime passed e2e.
+- Wave 3a shortcuts: Constellation Night is live-only (spec allowed async); constellations show in Cabin keepsakes, not yet in the Sea's `NightSky`; Shanty tempo fixed at 92 BPM and loops play from keepsakes (no "now playing" Cabin setting yet); Gather is now a long page (consider grouping).
+- Blackout pages are typed from memory of public-domain texts; spot-check wording against a source edition before prod.
 - Letters have no instant push or email; the Wave 2 daily digest (075) mentions them once a day.
 - SQL tests after an e2e run on the same DB: `042_bottle_dressing` trips the 24 h timezone guard on e2e users — `supabase db reset` first.
 - Shared local Supabase stack can lag — use an isolated scratch stack (v3 used `gbv3`, ports 593xx).
@@ -113,6 +116,11 @@ Local `main` is stale (`12ed71f`); always branch from `origin/main`. v3 branches
 
 Format: `- YYYY-MM-DD · topic · decision — where it's recorded`. Settled: don't re-ask.
 
+- 2026-12-12 · v3 Wave 3 · Split in two: 3a = Night Watch, Blackout Tide, Sea Shanty, Constellation Night; 3b = Echoes,
+  Quiz; each half released on its own go-ahead. Quiz bank ~500 written by Claude, reviewed by the user on a page; AI
+  drafts + vvs queue later. Blackout pages: Melville, Thoreau, Whitman, Conrad, Stevenson, Chopin, Jewett (Woolf's The
+  Waves after 2027-01-01). Night Watch: Gather card only 23:00–04:00 local, members only, room ≤12, helplines pinned —
+  memory `v3-25-features-decisions.md`
 - 2026-12-12 · v3 Wave 2 · The Deck at the top of Gather; "on deck" = seen in the last 2 min; digest at 18:00
   local by default, push then email; notices "now" or a :00/:30 time later today. Defaults taken: later notices
   are Quiet Shifts only (tables need everyone at once); strangers see a "now" notice after 3 min, a later one
@@ -156,6 +164,7 @@ Older decisions: see memory files listed in `MEMORY.md` (v2 Keeper, Shelf, no co
 
 Format: `- YYYY-MM-DD · branch · type(scope): subject — why/effect`
 
+- 2026-12-12 · feat/v3-wave3a · feat(web,db,functions): Wave 3a, play together — Night Watch, Blackout Tide, Sea Shanty, Constellation Night (mig 076); push-gathering wakes for the new tables; stars spaced so each is tappable
 - 2026-12-12 · feat/v3-wave2 · fix(web): pad the Settings "Meeting people" card; docs(plan): Wave 2 released to test (78d0f40), 075 in prod DB, live-checked
 - 2026-12-12 · feat/v3-wave2 · feat(web,db,functions): Wave 2, meet people — the Deck, Noticeboard, Interest Islands, Open House, Strangers at Sea, daily digest (mig 075; new edge fn send-digest); Untangler counts uses; Tabs no longer submit forms
 - 2026-12-12 · feat/v3-wave1 · docs(plan): Wave 1 released to test (13b0054), 073 in prod DB, untangle live-checked; found the delete-resets-cap flaw

@@ -55,3 +55,23 @@ export default function CrisisSupport({ lead, onDismiss }: { lead: string; onDis
     </motion.div>
   )
 }
+
+/** The same helplines, quiet and always there (Night Watch pins it; 076). */
+export function HelplineStrip() {
+  return (
+    <p className="rounded-2xl bg-white/[0.04] px-4 py-2.5 font-ui text-xs leading-relaxed text-sand/60">
+      If tonight is heavy, you can talk to someone now:{' '}
+      {LINES.map((l, i) => (
+        <span key={l.where}>
+          {i > 0 && ' · '}
+          <span className="whitespace-nowrap">
+            {l.where}{' '}
+            <a href={l.href} target={l.href.startsWith('http') ? '_blank' : undefined} rel="noreferrer" className="text-seafoam underline underline-offset-2">
+              {l.label}
+            </a>
+          </span>
+        </span>
+      ))}
+    </p>
+  )
+}

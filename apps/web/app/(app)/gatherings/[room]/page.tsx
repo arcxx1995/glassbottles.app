@@ -12,6 +12,10 @@ import DeepWaterRoom from '@/components/gatherings/DeepWaterRoom'
 import ChainStoryRoom from '@/components/gatherings/ChainStoryRoom'
 import SandDrawingRoom from '@/components/gatherings/SandDrawingRoom'
 import TidyTideRoom from '@/components/gatherings/TidyTideRoom'
+import NightWatchRoom from '@/components/gatherings/NightWatchRoom'
+import BlackoutRoom from '@/components/gatherings/BlackoutRoom'
+import ShantyRoom from '@/components/gatherings/ShantyRoom'
+import ConstellationRoom from '@/components/gatherings/ConstellationRoom'
 import { mmss, useServerClock } from '@/components/gatherings/useServerClock'
 import { useRoomChannel } from '@/components/gatherings/useRoomChannel'
 import {
@@ -30,7 +34,8 @@ import {
 
 const TITLE: Record<string, string> = {
   quiet_shift: 'Quiet Shift', deep_water: 'Deep Water', chain_story: 'Chain Story', sand_drawing: 'Sand Drawing',
-  tidy_tide: 'Tidy Tide',
+  tidy_tide: 'Tidy Tide', night_watch: 'Night Watch', blackout_tide: 'Blackout Tide', sea_shanty: 'Sea Shanty',
+  constellation: 'Constellations',
 }
 
 export default function RoomPage() {
@@ -104,6 +109,10 @@ export default function RoomPage() {
             {data.kind === 'deep_water' && <DeepWaterRoom room={data} live={phase === 'during' && me.here} />}
             {data.kind === 'sand_drawing' && <SandDrawingRoom room={data} live={phase === 'during' && me.here} />}
             {data.kind === 'tidy_tide' && <TidyTideRoom room={data} live={phase === 'during' && me.here} />}
+            {data.kind === 'night_watch' && <NightWatchRoom room={data} live={phase === 'during' && me.here} />}
+            {data.kind === 'blackout_tide' && <BlackoutRoom room={data} live={phase === 'during' && me.here} />}
+            {data.kind === 'sea_shanty' && <ShantyRoom room={data} live={phase === 'during' && me.here} />}
+            {data.kind === 'constellation' && <ConstellationRoom room={data} live={phase === 'during' && me.here} />}
             {data.kind === 'chain_story' && (
               <ChainStoryRoom room={data} now={now} live={phase === 'during' && me.here} onTurn={refetch} />
             )}

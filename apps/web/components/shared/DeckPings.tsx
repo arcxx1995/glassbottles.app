@@ -15,7 +15,8 @@ import { useCheckInMutation, useGetKeeperQuery } from '@/store/api/bottleApi'
 const KEEPER_ON = process.env.NEXT_PUBLIC_KEEPER === 'on'
 const ACTIVITY: Record<string, string> = {
   quiet_shift: 'a Quiet Shift', deep_water: 'Deep Water', chain_story: 'a Chain Story',
-  sand_drawing: 'a Sand Drawing', tidy_tide: 'a Tidy Tide',
+  sand_drawing: 'a Sand Drawing', tidy_tide: 'a Tidy Tide', blackout_tide: 'a Blackout Tide',
+  sea_shanty: 'a Sea Shanty', constellation: 'Constellation Night',
 }
 export type DeckPing = { event: 'wave' | 'invite'; alias?: string; room?: string; kind?: string }
 

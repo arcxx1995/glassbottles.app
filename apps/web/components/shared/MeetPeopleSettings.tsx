@@ -34,9 +34,9 @@ export default function MeetPeopleSettings() {
   const [setDeck] = useSetDeckVisibleMutation()
   const [setDigest] = useSetDigestMutation()
 
-  if (isLoading) return <div className="h-24 rounded-2xl skeleton" />
+  if (isLoading) return <div className="m-4 h-24 rounded-2xl skeleton" />
   if (!data) {
-    return <p className="py-3 font-ui text-sm text-sand/55">Open your Cabin first; these settings live with it.</p>
+    return <p className="px-4 py-3 font-ui text-sm text-sand/55">Open your Cabin first; these settings live with it.</p>
   }
   const picked = new Set(data.interests)
   const toggleTag = (tag: string) => {
@@ -46,7 +46,7 @@ export default function MeetPeopleSettings() {
   const types = new Set(data.digest_types)
 
   return (
-    <div className="divide-y divide-white/[0.06]">
+    <div className="divide-y divide-white/[0.06] px-4">
       <fieldset className="space-y-2 py-3">
         <legend className="font-ui text-sm text-sand/90">Interests</legend>
         <p className="font-ui text-xs text-sand/45">

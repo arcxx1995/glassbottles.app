@@ -18,6 +18,7 @@ import ConfirmButton from '@/components/ui/ConfirmButton'
 import BatteryPicker, { BatteryBadge } from '@/components/cabin/Battery'
 import CrewWallPicker from '@/components/cabin/CrewWallPicker'
 import { DriftwoodList } from '@/components/cabin/DriftwoodWall'
+import { sandSvg } from '@/lib/sand'
 import { HELD_COPY } from '@/lib/messageCheck'
 import { ACCENTS, type Accent } from '@/lib/avatar/avatar'
 import {
@@ -264,6 +265,29 @@ export default function CabinPage() {
                           ))}
                         </div>
                       </details>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
+            {/* Keepsakes (072): sand drawings the screen passed. Strokes are numbers
+                and a colour index, so the SVG is safe to inject. */}
+            {!!keepsakes?.drawings.length && (
+              <section className="space-y-2" aria-labelledby="kd-title">
+                <h2 id="kd-title" className="font-ui text-xs font-medium text-sand/60">Drawings in the sand</h2>
+                <ul className="grid grid-cols-2 gap-2">
+                  {keepsakes.drawings.map((d) => (
+                    <li key={d.id}>
+                      <figure className="space-y-1">
+                        <div
+                          role="img"
+                          aria-label={d.prompt ? `Sand drawing: ${d.prompt}` : 'Sand drawing'}
+                          className="overflow-hidden rounded-2xl [&>svg]:h-auto [&>svg]:w-full"
+                          dangerouslySetInnerHTML={{ __html: sandSvg(d.strokes, 300) }}
+                        />
+                        {d.prompt && <figcaption className="truncate font-ui text-[11px] text-sand/55">{d.prompt}</figcaption>}
+                      </figure>
                     </li>
                   ))}
                 </ul>

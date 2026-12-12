@@ -40,3 +40,15 @@ describe('chatJSON', () => {
     await expect(chatJSON({ ...base, fetchImpl: f })).rejects.toThrow('openrouter 429')
   })
 })
+
+describe('openRouterBody with an image (072)', () => {
+  it('sends the picture before the text, and plain text without one', () => {
+    const base = { apiKey: 'k', system: 's', user: 'Check this drawing.', name: 'n', schema: {} }
+    const withImage = openRouterBody({ ...base, imagePng: 'AAAA' })
+    expect(withImage.messages[1].content).toEqual([
+      { type: 'image_url', image_url: { url: 'data:image/png;base64,AAAA' } },
+      { type: 'text', text: 'Check this drawing.' },
+    ])
+    expect(openRouterBody(base).messages[1].content).toBe('Check this drawing.')
+  })
+})

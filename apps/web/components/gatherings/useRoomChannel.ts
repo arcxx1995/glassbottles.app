@@ -21,6 +21,10 @@ export function useRoomChannel(roomId: string | undefined) {
         .on('broadcast', { event: 'room_changed' }, () => {
           dispatch(bottleApi.util.invalidateTags([{ type: 'Room', id: roomId }]))
         })
+        // Someone drew or undid a stroke (072): only the strokes change.
+        .on('broadcast', { event: 'stroke' }, () => {
+          dispatch(bottleApi.util.invalidateTags([{ type: 'Strokes', id: roomId }]))
+        })
         .subscribe()
     })
     return () => {

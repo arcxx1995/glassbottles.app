@@ -125,6 +125,7 @@ export default function GatheringsPage() {
           >
             {data.current_kind === 'deep_water' ? 'You have a seat at a Deep Water table.'
               : data.current_kind === 'chain_story' ? 'You have a seat at a Chain Story table.'
+              : data.current_kind === 'sand_drawing' ? 'You have a spot at a Sand Drawing table.'
               : 'You have a desk in a Quiet Shift.'}{' '}
             <span className="text-seafoam">Go back to it</span>
           </Link>
@@ -183,6 +184,23 @@ export default function GatheringsPage() {
             )}
             <Button className="w-full" variant="glass" disabled={busy} onClick={() => go(findTable('chain_story'))}>
               Join a story table
+            </Button>
+          </section>
+        )}
+
+        {data && (
+          <section className="rounded-3xl bg-white/[0.04] p-5 space-y-3" aria-labelledby="sd-title">
+            <div className="space-y-1">
+              <h2 id="sd-title" className="font-display text-xl text-sand">Sand Drawing</h2>
+              <p className="font-ui text-sm leading-relaxed text-sand/60">
+                Two to four people, one patch of sand, ten minutes. No words needed. The drawing is kept in everyone&rsquo;s Cabin.
+              </p>
+            </div>
+            {!!data.waiting.sand_drawing && (
+              <p className="font-ui text-sm text-seafoam" aria-live="polite">Someone is waiting with a stick in the sand.</p>
+            )}
+            <Button className="w-full" variant="glass" disabled={busy} onClick={() => go(findTable('sand_drawing'))}>
+              Join a drawing table
             </Button>
           </section>
         )}

@@ -178,7 +178,9 @@ export interface StoryLine {
 }
 export interface Keepsakes {
   stories: { id: string; at: string; prompt: string; lines: { alias: string; body: string }[] }[]
+  drawings: { id: string; at: string; prompt: string | null; strokes: { c: number; p: [number, number][] }[] }[]
 }
+export interface SandStroke { id: number; c: number; p: [number, number][]; mine: boolean }
 export interface Room {
   id: string
   kind: 'quiet_shift' | TableKind
@@ -256,7 +258,7 @@ export const bottleApi = createApi({
   reducerPath: 'bottleApi',
   baseQuery: fetchBaseQuery({ baseUrl: '/api' }),
   tagTypes: ['BottleStatus', 'ReceivedBottles', 'BottleCount', 'Membership', 'Future', 'Notices', 'Cabin',
-    'Gatherings', 'Room', 'Crew', 'Letters', 'Letter', 'LettersUnread', 'Visit', 'Keepsakes'],
+    'Gatherings', 'Room', 'Crew', 'Letters', 'Letter', 'LettersUnread', 'Visit', 'Keepsakes', 'Strokes'],
   endpoints: (builder) => ({
     // Reads go straight to Supabase via SECURITY DEFINER RPCs (migration 014) —
     // no Vercel Function in the path, so polling costs zero compute. The RPCs
@@ -715,6 +717,18 @@ export const bottleApi = createApi({
       queryFn: ({ room, body }) => rpc<void>('post_story_line', { p_room: room, p_body: body }),
       invalidatesTags: (_r, _e, { room }) => [{ type: 'Room', id: room }],
     }),
+    getStrokes: builder.query<SandStroke[], string>({
+      queryFn: (room) => rpc<SandStroke[]>('get_strokes', { p_room: room }),
+      providesTags: (_r, _e, room) => [{ type: 'Strokes', id: room }],
+    }),
+    addStroke: builder.mutation<number, { room: string; c: number; p: [number, number][] }>({
+      queryFn: ({ room, c, p }) => rpc<number>('add_stroke', { p_room: room, p_color: c, p_points: p }),
+      invalidatesTags: (_r, _e, { room }) => [{ type: 'Strokes', id: room }],
+    }),
+    undoStroke: builder.mutation<void, string>({
+      queryFn: (room) => rpc<void>('undo_stroke', { p_room: room }),
+      invalidatesTags: (_r, _e, room) => [{ type: 'Strokes', id: room }],
+    }),
     getKeepsakes: builder.query<Keepsakes, void>({
       queryFn: () => rpc<Keepsakes>('get_keepsakes'),
       providesTags: ['Keepsakes'],
@@ -855,6 +869,9 @@ export const {
   useDrawCardMutation,
   useAnswerCardMutation,
   usePostStoryLineMutation,
+  useGetStrokesQuery,
+  useAddStrokeMutation,
+  useUndoStrokeMutation,
   useGetKeepsakesQuery,
   useSetBatteryMutation,
   useGetLettersQuery,

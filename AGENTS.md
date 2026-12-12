@@ -340,7 +340,8 @@ correct drift. O(1) per event; landing page reads one row.
 | `deliver-future-bottles` | `5 * * * *` | v2 schema (047, in prod DB) |
 | `advance-kayaks` | `*/15 * * * *` | test (063); unscheduled by 066 (v3) |
 | `admin-console-hourly` | `7 * * * *` | test (065) |
-| `close-rooms` | `*/5 * * * *` | v3 (068): log `activity_runs`, clear goals after a day, expire taps |
+| `close-rooms` | `*/5 * * * *` | v3 (068): log `activity_runs`, clear goals after a day, expire taps; 070 closes empty tables; 072 snapshots drawings |
+| `rescreen-drawings` | `*/5 * * * *` | v3 (072) |
 | `erase-old-evidence` | `23 3 * * *` | test (065) |
 
 ### 7.6 Edge functions (`supabase/functions/`)
@@ -354,6 +355,7 @@ correct drift. O(1) per event; landing page reads one row.
 | `spark` | Keeper AI writing prompt (046) | OPENROUTER_* |
 | `notify-kayak`, `notify-account` | test only: Kayak + account-action emails (063/065). `notify-kayak` is deleted after 066 is live | RESEND_API_KEY |
 | `screen-bottle` (v3 note) | also screens `cabin_notes` (067), `letters` and `driftwood_notes` (069), `room_lines` (070) via `{table, id}` | — |
+| `screen-drawing` | v3 (072): vision screen for finished Sand Drawings; draws the stored strokes itself, never a browser picture. Not runnable locally (no Deno / edge runtime) | OPENROUTER_API_KEY, optional OPENROUTER_DRAWING_MODEL |
 | `push-gathering` | v3 (068): wake pushes for "start one now"; the DB picks recipients. `push-notify` keeps its own push copy until its deploy freeze lifts (§6.4) | VAPID keys (`_shared/push.ts`) |
 
 Shared: `_shared/openrouter.ts`, `_shared/classify.ts`. Pure screening logic is unit-tested from
@@ -422,6 +424,7 @@ control (low-stim, sound off by default, reduced motion, text size).
 | Tables (070) | Non-shift gatherings are tables: `find_table(kind)` joins the oldest waiting table of that kind or opens one (wakes members via `wake_members` → `push-gathering`, 1 opened per hour). A table waits ≤15 min (`starts_at` NULL), begins when full or on Begin with enough people (`table_spec`: deep_water 2/2/15 min, chain_story 5/3/6 min per person, sand_drawing 4/2/10). `stayed()` needs a real end, so nobody keeps in touch from a table that never began | — |
 | Deep Water (070) | 1:1 cards from `deep_water_cards` (200, source `supabase/seed-data/deep_water.py`); drawer alternates by card; both answer or pass; next draw when both did or after 3 min. Answers are `room_lines`, screened on insert (`screen-bottle` → `apply_text_screen` → `room_ping`), shown to the other only when ok; unscreened lines held as `review` after 2 tries | `check-message` (client pre-check) |
 | Chain Story (071) | 3–5 writers, turn = 1 min (`story_turn()` from `starts_at`), writer = `turn_order = turn % seats`, 6 rounds, line ≤140 (`post_story_line`, screened `room_lines` kind `story`); missed or held turns leave a gap. `begin_room` picks an opener (`story_openers`, 30) or a Sand prompt (`sand_prompts`, 40). Finished stories = `get_keepsakes()` from `activity_runs`. `join_room` is Quiet-Shift-only; tables are joined via `find_table` before they begin | — |
+| Sand Drawing (072) | 2–4 people, 10 min, prompt from `sand_prompts`. `room_strokes` (points on a 0–1000 grid, ≤200 a stroke, colour 0–5, validated in `add_stroke`; `undo_stroke` = your own last). Realtime `stroke` hint → clients re-read `get_strokes`. `close_rooms` snapshots a `drawings` row → edge fn `screen-drawing` (stroke SVG → resvg PNG → vision model, fail-closed; `rescreen-drawings` cron, held `review` after 6). Only passed drawings show in `get_keepsakes()`. Live strokes are not screened; drawings carry no strike. SVG code duplicated in `apps/web/lib/sand.ts` and `supabase/functions/_shared/sand.ts`, kept equal by `lib/sand.test.ts` | `_shared/openrouter.ts` (`imagePng`) |
 | Battery (069) | `member_profiles.battery` + `battery_set_at`; `battery_of()` reads it as Half once the member's local 6 am has passed since it was set. Low skips wake pings | — |
 | Walls (069) | `crew_wall` (owner picks ≤8 crew, shuffled on read) and `driftwood_notes` (crew, 140 chars, 1 a week, screened, owner hides/reports). `get_cabin(public_id)` = a crewmate's Cabin, crew only | 063 guestbook idea |
 | Text screen | generalised `screen_item(kind, ref)` for aliases, notes, letters, chat lines, answers | `check-message`, `screen-bottle`, `_shared/classify.ts` |

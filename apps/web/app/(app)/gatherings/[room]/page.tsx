@@ -10,6 +10,7 @@ import KeepInTouch from '@/components/gatherings/KeepInTouch'
 import WaitingTable from '@/components/gatherings/WaitingTable'
 import DeepWaterRoom from '@/components/gatherings/DeepWaterRoom'
 import ChainStoryRoom from '@/components/gatherings/ChainStoryRoom'
+import SandDrawingRoom from '@/components/gatherings/SandDrawingRoom'
 import { mmss, useServerClock } from '@/components/gatherings/useServerClock'
 import { useRoomChannel } from '@/components/gatherings/useRoomChannel'
 import {
@@ -97,6 +98,7 @@ export default function RoomPage() {
               {phase === 'during' ? mmss(ends - now) : 'Done'}
             </p>
             {data.kind === 'deep_water' && <DeepWaterRoom room={data} live={phase === 'during' && me.here} />}
+            {data.kind === 'sand_drawing' && <SandDrawingRoom room={data} live={phase === 'during' && me.here} />}
             {data.kind === 'chain_story' && (
               <ChainStoryRoom room={data} now={now} live={phase === 'during' && me.here} onTurn={refetch} />
             )}

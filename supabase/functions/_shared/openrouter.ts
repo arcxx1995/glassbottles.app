@@ -19,6 +19,8 @@ export interface ChatJSON {
   temperature?: number
   maxTokens?: number
   fetchImpl?: typeof fetch
+  /** A PNG (base64, no prefix) shown with the user text, for vision models (072). */
+  imagePng?: string
 }
 
 export function openRouterBody(o: ChatJSON) {
@@ -26,7 +28,15 @@ export function openRouterBody(o: ChatJSON) {
     model: o.model || DEFAULT_MODEL,
     messages: [
       { role: 'system', content: o.system },
-      { role: 'user', content: o.user },
+      {
+        role: 'user',
+        content: o.imagePng
+          ? [
+              { type: 'image_url', image_url: { url: `data:image/png;base64,${o.imagePng}` } },
+              { type: 'text', text: o.user },
+            ]
+          : o.user,
+      },
     ],
     response_format: { type: 'json_schema', json_schema: { name: o.name, strict: true, schema: o.schema } },
     provider: { require_parameters: true, data_collection: 'deny' },

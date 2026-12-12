@@ -168,6 +168,17 @@ export interface DeepWaterCard {
   mine: boolean
   answers: DeepWaterAnswer[]
 }
+export interface StoryLine {
+  turn: number
+  alias: string
+  mine: boolean
+  body: string
+  state: 'pending' | 'ok' | 'held'
+  reason: string | null
+}
+export interface Keepsakes {
+  stories: { id: string; at: string; prompt: string; lines: { alias: string; body: string }[] }[]
+}
 export interface Room {
   id: string
   kind: 'quiet_shift' | TableKind
@@ -182,6 +193,13 @@ export interface Room {
   min: number
   my_turn_to_draw?: boolean
   cards?: DeepWaterCard[]
+  /** Chain Story (071) and Sand Drawing: the opening line or prompt. */
+  prompt?: string | null
+  turn?: number
+  turns?: number
+  writer?: string | null
+  wrote_this_turn?: boolean
+  lines?: StoryLine[]
   me: { id: string; goal: string | null; done: boolean; here: boolean; stayed: boolean }
   seats: RoomSeat[]
 }
@@ -238,7 +256,7 @@ export const bottleApi = createApi({
   reducerPath: 'bottleApi',
   baseQuery: fetchBaseQuery({ baseUrl: '/api' }),
   tagTypes: ['BottleStatus', 'ReceivedBottles', 'BottleCount', 'Membership', 'Future', 'Notices', 'Cabin',
-    'Gatherings', 'Room', 'Crew', 'Letters', 'Letter', 'LettersUnread', 'Visit'],
+    'Gatherings', 'Room', 'Crew', 'Letters', 'Letter', 'LettersUnread', 'Visit', 'Keepsakes'],
   endpoints: (builder) => ({
     // Reads go straight to Supabase via SECURITY DEFINER RPCs (migration 014) —
     // no Vercel Function in the path, so polling costs zero compute. The RPCs
@@ -693,6 +711,14 @@ export const bottleApi = createApi({
       queryFn: ({ room, body }) => rpc<void>('answer_card', { p_room: room, p_body: body }),
       invalidatesTags: (_r, _e, { room }) => [{ type: 'Room', id: room }],
     }),
+    postStoryLine: builder.mutation<void, { room: string; body: string }>({
+      queryFn: ({ room, body }) => rpc<void>('post_story_line', { p_room: room, p_body: body }),
+      invalidatesTags: (_r, _e, { room }) => [{ type: 'Room', id: room }],
+    }),
+    getKeepsakes: builder.query<Keepsakes, void>({
+      queryFn: () => rpc<Keepsakes>('get_keepsakes'),
+      providesTags: ['Keepsakes'],
+    }),
     getCrew: builder.query<Crew, void>({
       queryFn: () => rpc<Crew>('get_crew'),
       providesTags: ['Crew'],
@@ -828,6 +854,8 @@ export const {
   useBeginTableMutation,
   useDrawCardMutation,
   useAnswerCardMutation,
+  usePostStoryLineMutation,
+  useGetKeepsakesQuery,
   useSetBatteryMutation,
   useGetLettersQuery,
   useGetLetterThreadQuery,

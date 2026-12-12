@@ -123,7 +123,9 @@ export default function GatheringsPage() {
             href={`/gatherings/${data.current}`}
             className="press block rounded-3xl bg-seafoam/15 p-4 font-ui text-sm text-sand outline-none ring-1 ring-seafoam/40 focus-visible:ring-2"
           >
-            {data.current_kind === 'deep_water' ? 'You have a seat at a Deep Water table.' : 'You have a desk in a Quiet Shift.'}{' '}
+            {data.current_kind === 'deep_water' ? 'You have a seat at a Deep Water table.'
+              : data.current_kind === 'chain_story' ? 'You have a seat at a Chain Story table.'
+              : 'You have a desk in a Quiet Shift.'}{' '}
             <span className="text-seafoam">Go back to it</span>
           </Link>
         )}
@@ -165,6 +167,23 @@ export default function GatheringsPage() {
               Find a partner
             </Button>
             {tableError && <p role="alert" className="font-ui text-sm text-coral">{tableError}</p>}
+          </section>
+        )}
+
+        {data && (
+          <section className="rounded-3xl bg-white/[0.04] p-5 space-y-3" aria-labelledby="cs-title">
+            <div className="space-y-1">
+              <h2 id="cs-title" className="font-display text-xl text-sand">Chain Story</h2>
+              <p className="font-ui text-sm leading-relaxed text-sand/60">
+                Three to five people, one line each, a minute a turn, six rounds. The story ends up in everyone&rsquo;s Cabin.
+              </p>
+            </div>
+            {!!data.waiting.chain_story && (
+              <p className="font-ui text-sm text-seafoam" aria-live="polite">A table is waiting for writers.</p>
+            )}
+            <Button className="w-full" variant="glass" disabled={busy} onClick={() => go(findTable('chain_story'))}>
+              Join a story table
+            </Button>
           </section>
         )}
 

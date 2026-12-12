@@ -21,6 +21,7 @@ import { DriftwoodList } from '@/components/cabin/DriftwoodWall'
 import { HELD_COPY } from '@/lib/messageCheck'
 import { ACCENTS, type Accent } from '@/lib/avatar/avatar'
 import {
+  useGetKeepsakesQuery,
   useHideDriftwoodMutation,
   useLettersUnreadQuery,
   useReportDriftwoodMutation,
@@ -81,6 +82,7 @@ export default function CabinPage() {
 
   const { data: crew } = useGetCrewQuery(undefined, { skip: !data?.alias })
   const { data: unread } = useLettersUnreadQuery(undefined, { skip: !data?.alias })
+  const { data: keepsakes } = useGetKeepsakesQuery(undefined, { skip: !data?.alias })
   const [setBattery, batteryState] = useSetBatteryMutation()
   const [setWall, wallState] = useSetCrewWallMutation()
   const [hideNote] = useHideDriftwoodMutation()
@@ -239,6 +241,34 @@ export default function CabinPage() {
                 ))}
               </ul>
             </section>
+
+            {/* Keepsakes (071): stories you wrote with others and stayed to the end of. */}
+            {!!keepsakes?.stories.length && (
+              <section className="space-y-2" aria-labelledby="ks-title">
+                <h2 id="ks-title" className="font-ui text-xs font-medium text-sand/60">Stories you wrote together</h2>
+                <ul className="space-y-2">
+                  {keepsakes.stories.map((st) => (
+                    <li key={st.id}>
+                      <details className="group rounded-2xl bg-[#efe3c8] p-4 text-[#3b3226]">
+                        <summary className="cursor-pointer list-none font-display text-base italic leading-snug outline-none focus-visible:ring-2 focus-visible:ring-seafoam/60 rounded-lg">
+                          {st.prompt}
+                          <span className="mt-1 block font-ui text-[11px] not-italic text-[#3b3226]/55">
+                            {new Date(st.at).toLocaleDateString([], { month: 'short', day: 'numeric' })} · {st.lines.length} lines · tap to read
+                          </span>
+                        </summary>
+                        <div className="mt-3 space-y-1.5">
+                          {st.lines.map((l, i) => (
+                            <p key={i} className="font-display text-[15px] leading-snug">
+                              {l.body} <span className="font-ui text-[11px] text-[#3b3226]/55">— {l.alias}</span>
+                            </p>
+                          ))}
+                        </div>
+                      </details>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
 
             {/* Driftwood wall (069): lines your crew carved. Hide or report any. */}
             <section className="space-y-2" aria-labelledby="dw-title">

@@ -16,6 +16,8 @@ import { enablePush, getPushState } from '@/lib/push'
 import {
   useGetGatheringsQuery,
   useGetNightWatchQuery,
+  useGetQuizQuery,
+  useJoinQuizMutation,
   useJoinNightWatchMutation,
   useJoinNextShiftMutation,
   useFindTableMutation,
@@ -75,6 +77,14 @@ export default function GatheringsPage() {
     skipPollingIfUnfocused: true,
   })
   const [joinWatch, joinWatchState] = useJoinNightWatchMutation()
+  const { data: quiz } = useGetQuizQuery(undefined, {
+    skip: !KEEPER_ON || !data,
+    // Doors open ten minutes before 20:00 and 21:00 your time.
+    // eslint-disable-next-line no-restricted-syntax -- polls a Supabase RPC (queryFn), not a Vercel /api route
+    pollingInterval: 60_000,
+    skipPollingIfUnfocused: true,
+  })
+  const [joinQuiz, joinQuizState] = useJoinQuizMutation()
   const [wakeNote, setWakeNote] = useState<string | null>(null)
 
   const locked = !!error && ((error as { error?: string }).error ?? '').includes('members_only')
@@ -144,6 +154,7 @@ export default function GatheringsPage() {
               : data.current_kind === 'blackout_tide' ? 'You have a seat at a Blackout Tide.'
               : data.current_kind === 'sea_shanty' ? 'You have an instrument at a Sea Shanty.'
               : data.current_kind === 'constellation' ? 'You have a place at Constellation Night.'
+              : data.current_kind === 'quiz' ? 'You have a seat at Quiz Against the Sea.'
               : 'You have a desk in a Quiet Shift.'}{' '}
             <span className="text-seafoam">Go back to it</span>
           </Link>
@@ -276,6 +287,30 @@ export default function GatheringsPage() {
         {data && (
           <section className="space-y-3" aria-labelledby="play-title">
             <h2 id="play-title" className="font-ui text-xs font-medium text-sand/60">Play together</h2>
+            {quiz && (
+              <div className="rounded-3xl bg-white/[0.04] p-5 space-y-3">
+                <div className="space-y-1">
+                  <h3 className="font-display text-xl text-sand">Quiz Against the Sea</h3>
+                  <p className="font-ui text-sm leading-relaxed text-sand/60">
+                    Every evening at 8 and 9, your time. Up to six of you, ten questions, thirty seconds each. The sea scores seven; beat it together.
+                  </p>
+                </div>
+                <p className="font-ui text-sm text-sand/80" aria-live="polite">
+                  {quiz.open
+                    ? `Doors are open for ${clockTime(quiz.next_slot)}${quiz.here ? ` · ${quiz.here === 1 ? 'one person' : `${quiz.here} people`} here` : ''}`
+                    : `Next quiz at ${clockTime(quiz.next_slot)}. Doors open ten minutes before.`}
+                </p>
+                <Button className="w-full" variant="glass" disabled={!quiz.open || busy || joinQuizState.isLoading} onClick={() => go(joinQuiz())}>
+                  Take a seat
+                </Button>
+              </div>
+            )}
+            <Link href="/echoes" className="press block rounded-3xl bg-white/[0.04] p-5 outline-none hover:bg-white/[0.07] focus-visible:ring-2 focus-visible:ring-seafoam/60">
+              <span className="block font-display text-xl text-sand">Echoes</span>
+              <span className="mt-1 block font-ui text-sm leading-relaxed text-sand/60">
+                A slow game of telephone in pictures: draw what you&rsquo;re handed, or describe a drawing in one line. A day for each turn.
+              </span>
+            </Link>
             {([
               ['blackout_tide', 'Blackout Tide', 'Two to six people, one old page, ten minutes. Keep the words you like; the rest goes dark.', 'Join a Blackout Tide', 'Someone has a page open.'],
               ['sea_shanty', 'Sea Shanty', 'Up to four people, five sea instruments, one loop. Every note is in the same key, so nothing clashes.', 'Join a Sea Shanty', 'Someone is tapping out a rhythm.'],

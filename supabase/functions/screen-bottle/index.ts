@@ -33,7 +33,7 @@ async function decide(text: string): Promise<Verdict | null> {
   return classifyWith(text, { apiKey: OPENROUTER_API_KEY, model: OPENROUTER_MODEL })
 }
 
-const TEXT_TABLES = new Set(['kayak_notes', 'kayak_comments', 'cabin_notes', 'letters', 'driftwood_notes', 'room_lines'])
+const TEXT_TABLES = new Set(['kayak_notes', 'kayak_comments', 'cabin_notes', 'letters', 'driftwood_notes', 'room_lines', 'echo_turns'])
 
 async function screenText(table: string, id: string): Promise<Response> {
   if (!TEXT_TABLES.has(table)) return json({ error: 'bad table' }, 400)
@@ -54,7 +54,7 @@ async function screenText(table: string, id: string): Promise<Response> {
   const { data: result, error: applyErr } =
     table === 'cabin_notes'
       ? await supabase.rpc('apply_cabin_screen', { p_id: id, p_verdict: verdict.verdict, p_reason: reason })
-      : table === 'letters' || table === 'driftwood_notes' || table === 'room_lines'
+      : table === 'letters' || table === 'driftwood_notes' || table === 'room_lines' || table === 'echo_turns'
         ? await supabase.rpc('apply_text_screen', { p_table: table, p_id: id, p_verdict: verdict.verdict, p_reason: reason })
         : await supabase.rpc('apply_kayak_screen', { p_table: table, p_id: id, p_verdict: verdict.verdict, p_reason: reason })
   if (applyErr) {

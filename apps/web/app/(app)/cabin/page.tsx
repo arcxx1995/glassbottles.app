@@ -23,6 +23,7 @@ import Pebble from '@/components/cabin/Pebble'
 import { BlackoutPage } from '@/components/gatherings/BlackoutRoom'
 import { LoopPlayer } from '@/components/gatherings/ShantyRoom'
 import { Myths, Sky } from '@/components/gatherings/ConstellationRoom'
+import Reel from '@/components/echoes/Reel'
 import { sandSvg } from '@/lib/sand'
 import { HELD_COPY } from '@/lib/messageCheck'
 import { ACCENTS, type Accent } from '@/lib/avatar/avatar'
@@ -302,6 +303,25 @@ export default function CabinPage() {
               </section>
             )}
 
+            {/* Keepsakes (077): finished Echoes reels. */}
+            {!!keepsakes?.reels?.length && (
+              <section className="space-y-2" aria-labelledby="kr-title">
+                <h2 id="kr-title" className="font-ui text-xs font-medium text-sand/60">Echoes</h2>
+                <ul className="space-y-2">
+                  {keepsakes.reels.map((rl) => (
+                    <li key={rl.id}>
+                      <details className="rounded-2xl bg-white/[0.04] p-4">
+                        <summary className="cursor-pointer list-none font-ui text-sm text-sand/85 outline-none focus-visible:ring-2 focus-visible:ring-seafoam/60 rounded-lg">
+                          {rl.prompt}
+                          <span className="block text-[11px] text-sand/50">{(rl.items ?? []).length} turns · tap to watch</span>
+                        </summary>
+                        <div className="mt-3"><Reel prompt={rl.prompt} items={rl.items ?? []} /></div>
+                      </details>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
             {/* Keepsakes (076): blackout poems, shanty loops, skies. */}
             {!!keepsakes?.poems?.length && (
               <section className="space-y-2" aria-labelledby="kp-title">

@@ -16,6 +16,7 @@ import NightWatchRoom from '@/components/gatherings/NightWatchRoom'
 import BlackoutRoom from '@/components/gatherings/BlackoutRoom'
 import ShantyRoom from '@/components/gatherings/ShantyRoom'
 import ConstellationRoom from '@/components/gatherings/ConstellationRoom'
+import QuizRoom from '@/components/gatherings/QuizRoom'
 import { mmss, useServerClock } from '@/components/gatherings/useServerClock'
 import { useRoomChannel } from '@/components/gatherings/useRoomChannel'
 import {
@@ -35,7 +36,7 @@ import {
 const TITLE: Record<string, string> = {
   quiet_shift: 'Quiet Shift', deep_water: 'Deep Water', chain_story: 'Chain Story', sand_drawing: 'Sand Drawing',
   tidy_tide: 'Tidy Tide', night_watch: 'Night Watch', blackout_tide: 'Blackout Tide', sea_shanty: 'Sea Shanty',
-  constellation: 'Constellations',
+  constellation: 'Constellations', quiz: 'Quiz',
 }
 
 export default function RoomPage() {
@@ -104,7 +105,7 @@ export default function RoomPage() {
         {data && me && !isShift && data.begun && (
           <>
             <p className="text-center font-display text-4xl tabular-nums text-sand" role="timer" aria-live="off">
-              {phase === 'during' ? mmss(ends - now) : 'Done'}
+              {phase === 'during' ? mmss(ends - now) : phase === 'before' ? mmss(starts - now) : 'Done'}
             </p>
             {data.kind === 'deep_water' && <DeepWaterRoom room={data} live={phase === 'during' && me.here} />}
             {data.kind === 'sand_drawing' && <SandDrawingRoom room={data} live={phase === 'during' && me.here} />}
@@ -113,6 +114,7 @@ export default function RoomPage() {
             {data.kind === 'blackout_tide' && <BlackoutRoom room={data} live={phase === 'during' && me.here} />}
             {data.kind === 'sea_shanty' && <ShantyRoom room={data} live={phase === 'during' && me.here} />}
             {data.kind === 'constellation' && <ConstellationRoom room={data} live={phase === 'during' && me.here} />}
+            {data.kind === 'quiz' && <QuizRoom room={data} now={now} live={phase === 'during' && me.here} onTurn={refetch} />}
             {data.kind === 'chain_story' && (
               <ChainStoryRoom room={data} now={now} live={phase === 'during' && me.here} onTurn={refetch} />
             )}

@@ -64,7 +64,7 @@ const ROUTINE: Payload = {
 const ACTIVITY: Record<string, string> = {
   quiet_shift: 'a Quiet Shift', deep_water: 'Deep Water', chain_story: 'a Chain Story',
   sand_drawing: 'a Sand Drawing', tidy_tide: 'a Tidy Tide', blackout_tide: 'a Blackout Tide',
-  sea_shanty: 'a Sea Shanty', constellation: 'Constellation Night',
+  sea_shanty: 'a Sea Shanty', constellation: 'Constellation Night', quiz: 'Quiz Against the Sea',
 }
 
 const UUID = /^[0-9a-f-]{36}$/i
@@ -91,10 +91,11 @@ Deno.serve(async (req) => {
   const who = typeof alias === 'string' && /^[\p{L}\p{N} '-]{1,40}$/u.test(alias) ? alias : 'A crewmate'
   const make =
     kind === 'routine' ? () => ROUTINE
+    : kind === 'echo_turn' ? () => ({ title: 'Your turn in Echoes', body: 'Something washed up for you to draw or describe. You have a day.', url: '/echoes' })
     : kind === 'crew_now' ? (room: string) => ({ title: `${who} is gathering`, body: `Join them for ${label}?`, url: `/gatherings/${room}` })
     : kind === 'notice_soon' ? (room: string) => ({ title: 'Your Quiet Shift starts soon', body: 'Your desk is waiting.', url: '/gatherings' })
     : kind ? WAKE[kind] : undefined
-  if (!make || (kind !== 'routine' && (!room_id || !UUID.test(room_id)))) {
+  if (!make || (kind !== 'routine' && kind !== 'echo_turn' && (!room_id || !UUID.test(room_id)))) {
     return json({ error: 'kind and room_id required' }, 400)
   }
   const payload = make(room_id ?? '')

@@ -139,7 +139,7 @@ export interface Gatherings {
   next_shift: string
   wake_me: boolean
   current: string | null
-  current_kind: 'quiet_shift' | 'night_watch' | TableKind | null
+  current_kind: 'quiet_shift' | 'night_watch' | 'quiz' | TableKind | null
   rooms: GatheringRoomSummary[]
   /** Tables waiting for company, by kind (070). */
   waiting: Partial<Record<TableKind, number>>
@@ -184,7 +184,38 @@ export interface Keepsakes {
   /** Wave 3a (076). */
   poems?: { id: string; at: string; page: string; source: string; author: string; poems: BlackoutPoem[] | null }[]
   loops?: { id: string; at: string; rows: ShantyRow[] | null }[]
+  reels?: { id: string; at: string; prompt: string; items: EchoItem[] | null }[]
   skies?: { id: string; at: string; shapes: { alias: string; mine: boolean; stars: number[]; myth: string }[] | null }[]
+}
+export interface QuizQuestion {
+  seq: number
+  topic: string
+  body: string
+  options: string[]
+  answer: number | null
+  team: number | null
+  mine: number | null
+  picks: { alias: string; choice: number }[] | null
+  reactions: { alias: string; mine: boolean; reaction: number }[] | null
+}
+export interface EchoItem { kind: 'draw' | 'describe' | 'prompt'; body: string | null; strokes: { c: number; p: [number, number][] }[] | null; alias?: string }
+export interface EchoChain {
+  id: string
+  begun: boolean
+  finished: boolean
+  players: number
+  turns_done: number
+  my_turn_done: boolean
+  my_turn: null | {
+    kind: 'draw' | 'describe'
+    due_at: string
+    state: 'open' | 'pending' | 'ok' | 'held'
+    reason: string | null
+    body: string | null
+    strokes: EchoItem['strokes']
+    respond_to: EchoItem
+  }
+  reel: null | { prompt: string; items: EchoItem[] }
 }
 export interface BlackoutPoem { alias: string; mine: boolean; words: number[] }
 export interface ShantyRow { instrument: number; steps: number; alias?: string; mine?: boolean }
@@ -193,7 +224,7 @@ export interface SkyShape { alias: string; mine: boolean; stars: number[]; named
 export interface SandStroke { id: number; c: number; p: [number, number][]; mine: boolean }
 export interface Room {
   id: string
-  kind: 'quiet_shift' | 'night_watch' | TableKind
+  kind: 'quiet_shift' | 'night_watch' | 'quiz' | TableKind
   length: number
   /** Null while a table waits for company (070). */
   starts_at: string | null
@@ -219,6 +250,11 @@ export interface Room {
   gallery?: BlackoutPoem[] | null
   rows?: ShantyRow[]
   shapes?: SkyShape[]
+  /** Quiz Against the Sea (077). */
+  seq?: number
+  target?: number
+  score?: number
+  questions?: QuizQuestion[]
   me: { id: string; goal: string | null; done: boolean; here: boolean; stayed: boolean }
   seats: RoomSeat[]
 }
@@ -279,7 +315,7 @@ export interface Crew { cap: number; crew: CrewMate[] }
 
 // Wave 2, meet people (075).
 export type RoomKind = 'quiet_shift' | 'deep_water' | 'chain_story' | 'sand_drawing' | 'tidy_tide' | 'night_watch'
-  | 'blackout_tide' | 'sea_shanty' | 'constellation'
+  | 'blackout_tide' | 'sea_shanty' | 'constellation' | 'quiz'
 export interface DeckMate {
   id: string
   alias: string
@@ -351,7 +387,7 @@ export const bottleApi = createApi({
   baseQuery: fetchBaseQuery({ baseUrl: '/api' }),
   tagTypes: ['BottleStatus', 'ReceivedBottles', 'BottleCount', 'Membership', 'Future', 'Notices', 'Cabin',
     'Gatherings', 'Room', 'Crew', 'Letters', 'Letter', 'LettersUnread', 'Visit', 'Keepsakes', 'Strokes',
-    'Barometer', 'Untangles', 'Chores', 'Routines', 'Deck', 'Notices2', 'Prefs2', 'Pebbles', 'PenPal'],
+    'Barometer', 'Untangles', 'Chores', 'Routines', 'Deck', 'Notices2', 'Prefs2', 'Pebbles', 'PenPal', 'Quiz', 'Echoes'],
   endpoints: (builder) => ({
     // Reads go straight to Supabase via SECURITY DEFINER RPCs (migration 014) —
     // no Vercel Function in the path, so polling costs zero compute. The RPCs
@@ -1105,6 +1141,44 @@ export const bottleApi = createApi({
       invalidatesTags: (_r, _e, { room }) => [{ type: 'Room', id: room }],
     }),
 
+    // Wave 3b (077): Quiz Against the Sea, Echoes.
+    getQuiz: builder.query<{ next_slot: string; open: boolean; here: number }, void>({
+      queryFn: () => rpc<{ next_slot: string; open: boolean; here: number }>('get_quiz'),
+      providesTags: ['Quiz'],
+    }),
+    joinQuiz: builder.mutation<string, void>({
+      queryFn: () => rpc<string>('join_quiz'),
+      invalidatesTags: ['Quiz', 'Gatherings'],
+    }),
+    pickQuiz: builder.mutation<void, { room: string; seq: number; choice: number }>({
+      queryFn: ({ room, seq, choice }) => rpc<void>('pick_quiz', { p_room: room, p_seq: seq, p_choice: choice }),
+      invalidatesTags: (_r, _e, { room }) => [{ type: 'Room', id: room }],
+    }),
+    reactQuiz: builder.mutation<void, { room: string; reaction: number }>({
+      queryFn: ({ room, reaction }) => rpc<void>('react_quiz', { p_room: room, p_reaction: reaction }),
+      invalidatesTags: (_r, _e, { room }) => [{ type: 'Room', id: room }],
+    }),
+    getEchoes: builder.query<EchoChain[], void>({
+      queryFn: () => rpc<EchoChain[]>('get_echoes'),
+      providesTags: ['Echoes'],
+    }),
+    joinEchoes: builder.mutation<string, void>({
+      queryFn: () => rpc<string>('join_echoes'),
+      invalidatesTags: ['Echoes'],
+    }),
+    submitEchoDrawing: builder.mutation<void, { chain: string; strokes: { c: number; p: [number, number][] }[] }>({
+      queryFn: ({ chain, strokes }) => rpc<void>('submit_echo_drawing', { p_chain: chain, p_strokes: strokes }),
+      invalidatesTags: ['Echoes'],
+    }),
+    submitEchoLine: builder.mutation<void, { chain: string; body: string }>({
+      queryFn: ({ chain, body }) => rpc<void>('submit_echo_line', { p_chain: chain, p_body: body }),
+      invalidatesTags: ['Echoes'],
+    }),
+    leaveEchoes: builder.mutation<void, string>({
+      queryFn: (chain) => rpc<void>('leave_echoes', { p_chain: chain }),
+      invalidatesTags: ['Echoes'],
+    }),
+
     blockBottleSender: builder.mutation<boolean, string>({
       queryFn: (bottle) => rpc<boolean>('block_bottle_sender', { p_bottle_id: bottle }),
     }),
@@ -1227,6 +1301,15 @@ export const {
   useSetShantyRowMutation,
   useSaveConstellationMutation,
   useNameConstellationMutation,
+  useGetQuizQuery,
+  useJoinQuizMutation,
+  usePickQuizMutation,
+  useReactQuizMutation,
+  useGetEchoesQuery,
+  useJoinEchoesMutation,
+  useSubmitEchoDrawingMutation,
+  useSubmitEchoLineMutation,
+  useLeaveEchoesMutation,
 } = bottleApi
 
 async function putCabin(

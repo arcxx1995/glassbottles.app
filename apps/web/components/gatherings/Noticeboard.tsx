@@ -83,8 +83,8 @@ export default function Noticeboard({ now, current }: { now: number; current: { 
           <Tabs id="nb-when" tabs={WHEN} value={when} onChange={setWhen} />
           {when === 'now' ? (
             <p className="font-ui text-sm text-sand/70">
-              {current?.kind === 'night_watch'
-                ? 'Night Watch needs no notice: anyone up can sit by the lantern.'
+              {current?.kind === 'night_watch' || current?.kind === 'quiz'
+                ? 'This one needs no notice: anyone can join it from Gather.'
                 : current
                 ? `Invite others into your ${ACTIVITY_NAME[current.kind]}. Your crew hear about it straight away.`
                 : 'Join a room first; then you can invite others into it.'}
@@ -110,7 +110,7 @@ export default function Noticeboard({ now, current }: { now: number; current: { 
           </div>
           {postState.error ? <p role="alert" className="font-ui text-sm text-coral">{errorText(postState.error)}</p> : null}
           <div className="flex gap-2">
-            <Button type="submit" size="sm" disabled={postState.isLoading || (when === 'now' && (!current || current.kind === 'night_watch'))}>Put it up</Button>
+            <Button type="submit" size="sm" disabled={postState.isLoading || (when === 'now' && (!current || current.kind === 'night_watch' || current.kind === 'quiz'))}>Put it up</Button>
             <Button type="button" size="sm" variant="ghost" onClick={() => setOpen(false)}>Not now</Button>
           </div>
         </form>

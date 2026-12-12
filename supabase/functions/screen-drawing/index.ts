@@ -5,7 +5,8 @@ import { chatJSON } from '../_shared/openrouter.ts'
 import { sandSvg, type Stroke } from '../_shared/sand.ts'
 import { DRAWING_PROMPT, DRAWING_SCHEMA, parseDrawingVerdict } from './drawing.ts'
 
-// screen-drawing — the vision screen for finished Sand Drawings (072).
+// screen-drawing — the vision screen for finished Sand Drawings (072) and
+// Echoes drawings (077).
 //
 // Called by the drawings insert trigger through pg_net, and again by the
 // rescreen-drawings cron. Draws the stored strokes server-side (never trusting
@@ -33,10 +34,13 @@ Deno.serve(async (req) => {
   if (req.method !== 'POST') return new Response('Method not allowed', { status: 405 })
   if (!OPENROUTER_API_KEY) return json({ result: 'unscreened', reason: 'no model key' }, 502)
 
-  const { drawing_id } = (await req.json().catch(() => ({}))) as { drawing_id?: string }
-  if (!drawing_id) return json({ error: 'drawing_id required' }, 400)
-  const { data, error } = await supabase.from('drawings').select('strokes, screen').eq('id', drawing_id).single()
-  if (error || !data) return json({ error: 'drawing not found' }, 404)
+  // A finished Sand Drawing (072), or one Echoes turn's drawing (077).
+  const { drawing_id, echo_turn_id } = (await req.json().catch(() => ({}))) as { drawing_id?: string; echo_turn_id?: string }
+  const id = drawing_id ?? echo_turn_id
+  if (!id) return json({ error: 'drawing_id or echo_turn_id required' }, 400)
+  const table = echo_turn_id ? 'echo_turns' : 'drawings'
+  const { data, error } = await supabase.from(table).select('strokes, screen').eq('id', id).single()
+  if (error || !data?.strokes) return json({ error: 'drawing not found' }, 404)
   if (data.screen) return json({ result: 'already_screened' })
 
   try {
@@ -54,11 +58,10 @@ Deno.serve(async (req) => {
     })
     const verdict = parseDrawingVerdict(answer)
     if (!verdict) return json({ result: 'unscreened' }, 502)
-    const { data: result, error: applyErr } = await supabase.rpc('apply_drawing_screen', {
-      p_id: drawing_id,
-      p_verdict: verdict.verdict,
-      p_reason: verdict.verdict === 'held' ? verdict.reason : null,
-    })
+    const reason = verdict.verdict === 'held' ? verdict.reason : null
+    const { data: result, error: applyErr } = echo_turn_id
+      ? await supabase.rpc('apply_text_screen', { p_table: 'echo_turns', p_id: id, p_verdict: verdict.verdict, p_reason: reason })
+      : await supabase.rpc('apply_drawing_screen', { p_id: id, p_verdict: verdict.verdict, p_reason: reason })
     if (applyErr) {
       console.error('[screen-drawing] apply', applyErr.message)
       return json({ error: 'apply failed' }, 500)

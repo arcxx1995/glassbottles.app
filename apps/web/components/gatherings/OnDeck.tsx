@@ -21,7 +21,7 @@ import {
 export const ACTIVITY_NAME: Record<string, string> = {
   quiet_shift: 'Quiet Shift', deep_water: 'Deep Water', chain_story: 'Chain Story',
   sand_drawing: 'Sand Drawing', tidy_tide: 'Tidy Tide', night_watch: 'Night Watch', blackout_tide: 'Blackout Tide',
-  sea_shanty: 'Sea Shanty', constellation: 'Constellation Night',
+  sea_shanty: 'Sea Shanty', constellation: 'Constellation Night', quiz: 'Quiz',
 }
 
 export default function OnDeck({ myRoom }: { myRoom: string | null }) {

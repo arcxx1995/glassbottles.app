@@ -24,6 +24,7 @@ import type { Profile } from '@/types'
 import KeeperCard from '@/components/keeper/KeeperCard'
 import { signOut } from '@/lib/signOut'
 import BlockedSettings from '@/components/shared/BlockedSettings'
+import MeetPeopleSettings from '@/components/shared/MeetPeopleSettings'
 import { disablePush, enablePush, getPushState, type PushState } from '@/lib/push'
 
 // ─── Animation helpers ────────────────────────────────────────────────────────
@@ -733,6 +734,14 @@ export default function SettingsPage() {
             <SectionLabel>Membership</SectionLabel>
             <div className={CARD}>
               <KeeperCard />
+            </div>
+          </motion.section>
+        )}
+        {process.env.NEXT_PUBLIC_KEEPER === 'on' && (
+          <motion.section {...staggerItem(4)}>
+            <SectionLabel>Meeting people</SectionLabel>
+            <div className={CARD}>
+              <MeetPeopleSettings />
             </div>
           </motion.section>
         )}

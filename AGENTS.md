@@ -344,6 +344,9 @@ correct drift. O(1) per event; landing page reads one row.
 | `rescreen-drawings` | `*/5 * * * *` | v3 (072) |
 | `remind-routines` | `*/5 * * * *` | v3 Wave 1 (073) |
 | `erase-old-untangles` | `41 3 * * *` | v3 Wave 1 (073) |
+| `match-penpals` | `0 6 * * 1` | v3 Wave 2 (075) |
+| `send-digests` | `5 * * * *` | v3 Wave 2 (075) |
+| `remind-notices` | `*/5 * * * *` | v3 Wave 2 (075) |
 | `erase-old-evidence` | `23 3 * * *` | test (065) |
 
 ### 7.6 Edge functions (`supabase/functions/`)
@@ -359,6 +362,7 @@ correct drift. O(1) per event; landing page reads one row.
 | `screen-bottle` (v3 note) | also screens `cabin_notes` (067), `letters` and `driftwood_notes` (069), `room_lines` (070) via `{table, id}` | — |
 | `screen-drawing` | v3 (072): vision screen for finished Sand Drawings; draws the stored strokes itself, never a browser picture. Not runnable locally (no Deno / edge runtime) | OPENROUTER_API_KEY, optional OPENROUTER_DRAWING_MODEL |
 | `untangle` | v3 Wave 1 (073): task → 3–7 tiny steps for a member, saved privately. Untested end to end locally (no Deno) | user JWT; OPENROUTER_* |
+| `send-digest` | v3 Wave 2 (075): the daily digest. `send_digests()` (hourly) picks who and what (fixed sentences from `digest_lines()`); the function pushes if the member has a device, else emails via Resend (paced, respects `profiles.email_notifications`). Link base `DIGEST_APP_URL` (default test). Untested end to end locally (no Deno) | RESEND_API_KEY, VAPID keys |
 | `push-gathering` | v3 (068): wake pushes for "start one now"; the DB picks recipients. `push-notify` keeps its own push copy until its deploy freeze lifts (§6.4) | VAPID keys (`_shared/push.ts`) |
 
 Shared: `_shared/openrouter.ts`, `_shared/classify.ts`. Pure screening logic is unit-tested from
@@ -429,6 +433,7 @@ control (low-stim, sound off by default, reduced motion, text size).
 | Chain Story (071) | 3–5 writers, turn = 1 min (`story_turn()` from `starts_at`), writer = `turn_order = turn % seats`, 6 rounds, line ≤140 (`post_story_line`, screened `room_lines` kind `story`); missed or held turns leave a gap. `begin_room` picks an opener (`story_openers`, 30) or a Sand prompt (`sand_prompts`, 40). Finished stories = `get_keepsakes()` from `activity_runs`. `join_room` is Quiet-Shift-only; tables are joined via `find_table` before they begin | — |
 | Sand Drawing (072) | 2–4 people, 10 min, prompt from `sand_prompts`. `room_strokes` (points on a 0–1000 grid, ≤200 a stroke, colour 0–5, validated in `add_stroke`; `undo_stroke` = your own last). Realtime `stroke` hint → clients re-read `get_strokes`. `close_rooms` snapshots a `drawings` row → edge fn `screen-drawing` (stroke SVG → resvg PNG → vision model, fail-closed; `rescreen-drawings` cron, held `review` after 6). Only passed drawings show in `get_keepsakes()`. Live strokes are not screened; drawings carry no strike. SVG code duplicated in `apps/web/lib/sand.ts` and `supabase/functions/_shared/sand.ts`, kept equal by `lib/sand.test.ts` | `_shared/openrouter.ts` (`imagePng`) |
 | Sensory Kit (Wave 1, free) | Browser only: `lib/sensory.ts` prefs in localStorage `gb:sensory`, painted on `<html>` before paint by `SENSORY_BOOT` in the root layout (`data-read-font` atkinson/lexend, `data-lowstim`, `--text-scale`); `globals.css` does the rest; `[data-decor]` layers hide under low-stim; `MotionConfig` goes `always` reduced. `lib/ambient.ts` = Web Audio sea sounds (no files), one player for the app, `AmbientPill` to stop. `ReadAloud` = `speechSynthesis`, shown when the member turns it on | — |
+| Wave 2 (075) | The Deck (`check_in()` every 60 s while focused → `member_profiles.last_seen`; `get_deck` = crew seen ≤2 min, battery, shared weather, `current_room()`; `wave_to` / `invite_crew` broadcast `wave` / `invite` on `user:<uuid>`, re-emitted as window event `gb:deck` for `DeckPings`); Noticeboard (`notices` + `notice_seats`, structured only; now = your live room, later = a Quiet Shift room set aside at a :00/:30 slot ≤12 h; visibility crew → others after 3/30 min, never on Low; `push_crew_now` pings free crew; `remind-notices`); Interest Islands (`interest_tags`, ≤5, only ordering + matching); Open House (`wander()`, `pebbles` one per visitor per Cabin per day, `my_pebbles` has no visitor); Strangers at Sea (`penpal_optins` / `penpal_pairs` / `penpal_keeps`, pen-pal letters live in `letters` with `pair_id` and stay out of crew threads; mutual keep → crew); digest (`digest_hour` / `digest_types`, `send-digests` → edge fn `send-digest`). Untangler cap counts `untangle_uses` | `letters`, `crew`, `push-gathering`, `_shared/push.ts` |
 | Wave 1 (073) | Barometer (`barometer`, 6 weathers, private, `shared_weather()` to crew; 2 stormy days → `CareCard`); Task Untangler (edge fn `untangle`: `can_untangle` → crisis check → model → `save_untangle`, 10/day, `erase-old-untangles` cron at 30 days); Tidy Tide (table kind `tidy_tide`, 1–6, 15 min, private `chores`, others see `room_members.tidy_icon`); Anchor Routines (`routines` ≤3 × ≤10 steps, `routine_days` ticks per local day, `remind-routines` cron → `push-gathering` kind `routine`). `find_table` re-opens within the hour without waking anyone ("one more") | `check-message`'s `findCrisis`, `push-gathering` |
 | Battery (069) | `member_profiles.battery` + `battery_set_at`; `battery_of()` reads it as Half once the member's local 6 am has passed since it was set. Low skips wake pings | — |
 | Walls (069) | `crew_wall` (owner picks ≤8 crew, shuffled on read) and `driftwood_notes` (crew, 140 chars, 1 a week, screened, owner hides/reports). `get_cabin(public_id)` = a crewmate's Cabin, crew only | 063 guestbook idea |
@@ -515,6 +520,8 @@ Ask 1/week); held drawings and lines never reach others.
   on it; apostrophes in comments were a false lead). In validations, `jsonb_typeof(x -> 'k') <> 'number'`
   is NULL for a missing key and lets junk through: use `IS DISTINCT FROM`, or `COALESCE(…, FALSE)` (073
   fixed 067's `valid_avatar` / `valid_cabin` this way).
+- `components/ui/Tabs` buttons are `type="button"` (075): without it a tab inside a `<form>` submitted it.
+- Port 3123 may be held by another session's server; pick a free port for `next start` (Wave 2 used 3131).
 - SQL tests: a client-role query on a closed table raises `insufficient_privilege` — the same error many
   RPCs raise on purpose. Read fixtures as the admin role (temp table `t`), and when catching
   `insufficient_privilege`, check `SQLERRM`.

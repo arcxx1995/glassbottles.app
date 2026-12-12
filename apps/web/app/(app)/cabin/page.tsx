@@ -19,11 +19,13 @@ import BatteryPicker, { BatteryBadge } from '@/components/cabin/Battery'
 import Barometer, { WeatherBadge } from '@/components/cabin/Barometer'
 import CrewWallPicker from '@/components/cabin/CrewWallPicker'
 import { DriftwoodList } from '@/components/cabin/DriftwoodWall'
+import Pebble from '@/components/cabin/Pebble'
 import { sandSvg } from '@/lib/sand'
 import { HELD_COPY } from '@/lib/messageCheck'
 import { ACCENTS, type Accent } from '@/lib/avatar/avatar'
 import {
   useGetKeepsakesQuery,
+  useMyPebblesQuery,
   useHideDriftwoodMutation,
   useLettersUnreadQuery,
   useReportDriftwoodMutation,
@@ -85,6 +87,7 @@ export default function CabinPage() {
   const { data: crew } = useGetCrewQuery(undefined, { skip: !data?.alias })
   const { data: unread } = useLettersUnreadQuery(undefined, { skip: !data?.alias })
   const { data: keepsakes } = useGetKeepsakesQuery(undefined, { skip: !data?.alias })
+  const { data: pebbles } = useMyPebblesQuery(undefined, { skip: !data?.alias })
   const [setBattery, batteryState] = useSetBatteryMutation()
   const [setWall, wallState] = useSetCrewWallMutation()
   const [hideNote] = useHideDriftwoodMutation()
@@ -293,6 +296,21 @@ export default function CabinPage() {
                     </li>
                   ))}
                 </ul>
+              </section>
+            )}
+
+            {/* Pebbles (075): left by visitors to your open Cabin. Never who. */}
+            {!!pebbles?.length && (
+              <section className="space-y-2" aria-labelledby="pb-title">
+                <h2 id="pb-title" className="font-ui text-xs font-medium text-sand/60">Pebbles by the door</h2>
+                <ul className="flex flex-wrap gap-2" aria-label={pebbles.length === 1 ? 'One pebble' : `${pebbles.length} pebbles`}>
+                  {pebbles.map((p, i) => (
+                    <li key={i} className="flex h-9 w-9 items-center justify-center rounded-full bg-white/[0.05] text-sand/70" title={p.day}>
+                      <Pebble kind={p.kind} size={16} />
+                    </li>
+                  ))}
+                </ul>
+                <p className="font-ui text-xs text-sand/45">Left by visitors to your open Cabin. Nobody is told who.</p>
               </section>
             )}
 

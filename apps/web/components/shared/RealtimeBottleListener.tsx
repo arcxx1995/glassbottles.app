@@ -82,6 +82,14 @@ export default function RealtimeBottleListener() {
           // Someone you tapped "Keep in touch" on tapped you back (068).
           dispatch(bottleApi.util.invalidateTags(['Crew']))
         })
+        // A crewmate waved, or asked you to join them (075). The toast lives in
+        // DeckPings; a window event keeps this one channel per topic.
+        .on('broadcast', { event: 'wave' }, ({ payload }) => {
+          window.dispatchEvent(new CustomEvent('gb:deck', { detail: { ...payload, event: 'wave' } }))
+        })
+        .on('broadcast', { event: 'invite' }, ({ payload }) => {
+          window.dispatchEvent(new CustomEvent('gb:deck', { detail: { ...payload, event: 'invite' } }))
+        })
         .on('broadcast', { event: 'membership' }, () => {
           // The Dodo webhook changed this user's Keeper membership (041); seeing
           // dressing needs one (057).

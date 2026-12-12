@@ -31,6 +31,12 @@ const DeliveredBanner = dynamic(
   { ssr: false }
 )
 
+// Client-only — the Deck check-in, waves and invites from crew (075)
+const DeckPings = dynamic(
+  () => import('@/components/shared/DeckPings'),
+  { ssr: false }
+)
+
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <AppShell>
@@ -45,6 +51,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <ReceivedBanner />
         <DeliveredBanner />
         <RippleBanner />
+        <DeckPings />
       </div>
       {children}
     </AppShell>

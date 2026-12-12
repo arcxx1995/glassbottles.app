@@ -16,6 +16,7 @@ export function Tabs<T extends string>({ tabs, value, onChange, id = 'tabs', cla
       {tabs.map((t) => (
         <button
           key={t.value}
+          type="button"
           role="tab"
           aria-selected={t.value === value}
           onClick={() => onChange(t.value)}

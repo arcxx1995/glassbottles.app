@@ -262,6 +262,67 @@ export interface VisitCabin {
 }
 export interface Crew { cap: number; crew: CrewMate[] }
 
+// Wave 2, meet people (075).
+export type RoomKind = 'quiet_shift' | 'deep_water' | 'chain_story' | 'sand_drawing' | 'tidy_tide'
+export interface DeckMate {
+  id: string
+  alias: string
+  avatar: unknown
+  online: boolean
+  battery: Battery | null
+  weather?: string | null
+  activity: { room: string; kind: RoomKind; joinable: boolean } | null
+}
+export interface Deck { visible: boolean; crew: DeckMate[] }
+export interface Notice {
+  id: string
+  kind: RoomKind
+  now: boolean
+  starts_at: string
+  length: number | null
+  seats_left: number
+  alias: string
+  avatar: unknown
+  mine: boolean
+  crew: boolean
+  taken: boolean
+  room: string | null
+}
+export interface Wave2Prefs {
+  interests: string[]
+  open_house: boolean
+  deck_visible: boolean
+  digest_hour: number | null
+  digest_types: string[]
+  tags: { tag: string; label: string }[]
+}
+export interface WanderCabin {
+  id: string
+  alias: string
+  avatar: unknown
+  cabin: { wood: string; blanket: string }
+  note: string | null
+  left_pebble: boolean
+}
+export type PebbleKind = 'shell' | 'star' | 'wave' | 'feather' | 'lantern'
+export interface PenPal {
+  opted_in: boolean
+  week: string
+  pair: null | {
+    id: string
+    prompt: string
+    since: string
+    open: boolean
+    alias: string
+    avatar: unknown
+    sent: number
+    can_write: boolean
+    kept: boolean
+    crew: boolean
+    letters: Letter[]
+  }
+}
+
 /** One Supabase RPC, with its error message as the error. */
 async function rpc<T>(fn: string, args?: Record<string, unknown>) {
   const { data, error } = await createClient().rpc(fn, args)
@@ -274,7 +335,7 @@ export const bottleApi = createApi({
   baseQuery: fetchBaseQuery({ baseUrl: '/api' }),
   tagTypes: ['BottleStatus', 'ReceivedBottles', 'BottleCount', 'Membership', 'Future', 'Notices', 'Cabin',
     'Gatherings', 'Room', 'Crew', 'Letters', 'Letter', 'LettersUnread', 'Visit', 'Keepsakes', 'Strokes',
-    'Barometer', 'Untangles', 'Chores', 'Routines'],
+    'Barometer', 'Untangles', 'Chores', 'Routines', 'Deck', 'Notices2', 'Prefs2', 'Pebbles', 'PenPal'],
   endpoints: (builder) => ({
     // Reads go straight to Supabase via SECURITY DEFINER RPCs (migration 014) —
     // no Vercel Function in the path, so polling costs zero compute. The RPCs
@@ -899,6 +960,106 @@ export const bottleApi = createApi({
       invalidatesTags: ['Cabin', 'Crew'],
     }),
 
+    // Wave 2, meet people (075).
+    getDeck: builder.query<Deck, void>({
+      queryFn: () => rpc<Deck>('get_deck'),
+      providesTags: ['Deck'],
+    }),
+    checkIn: builder.mutation<void, void>({
+      queryFn: () => rpc<void>('check_in'),
+    }),
+    setDeckVisible: builder.mutation<boolean, boolean>({
+      queryFn: (on) => rpc<boolean>('set_deck_visible', { p_on: on }),
+      invalidatesTags: ['Deck', 'Prefs2'],
+    }),
+    waveTo: builder.mutation<boolean, string>({
+      queryFn: (member) => rpc<boolean>('wave_to', { p_member: member }),
+    }),
+    inviteCrew: builder.mutation<boolean, string>({
+      queryFn: (member) => rpc<boolean>('invite_crew', { p_member: member }),
+    }),
+    joinTable: builder.mutation<string, string>({
+      queryFn: (room) => rpc<string>('join_table', { p_room: room }),
+      invalidatesTags: ['Gatherings', 'Deck'],
+    }),
+    getNotices: builder.query<Notice[], void>({
+      queryFn: () => rpc<Notice[]>('get_notices'),
+      providesTags: ['Notices2'],
+    }),
+    postNotice: builder.mutation<string, { kind: RoomKind; at: string | null; length: number; seats: number }>({
+      queryFn: ({ kind, at, length, seats }) =>
+        rpc<string>('post_notice', { p_kind: kind, p_at: at, p_length: length, p_seats: seats }),
+      invalidatesTags: ['Notices2'],
+    }),
+    takeNotice: builder.mutation<string, string>({
+      queryFn: (id) => rpc<string>('take_notice', { p_notice: id }),
+      invalidatesTags: ['Notices2', 'Gatherings', 'Deck'],
+    }),
+    dropNotice: builder.mutation<void, string>({
+      queryFn: (id) => rpc<void>('drop_notice', { p_notice: id }),
+      invalidatesTags: ['Notices2'],
+    }),
+    getWave2Prefs: builder.query<Wave2Prefs, void>({
+      queryFn: () => rpc<Wave2Prefs>('get_wave2_prefs'),
+      providesTags: ['Prefs2'],
+    }),
+    setInterests: builder.mutation<string[], string[]>({
+      queryFn: (tags) => rpc<string[]>('set_interests', { p_tags: tags }),
+      invalidatesTags: ['Prefs2'],
+    }),
+    setOpenHouse: builder.mutation<boolean, boolean>({
+      queryFn: (on) => rpc<boolean>('set_open_house', { p_on: on }),
+      invalidatesTags: ['Prefs2'],
+    }),
+    setDigest: builder.mutation<Wave2Prefs, { hour: number | null; types: string[] }>({
+      queryFn: ({ hour, types }) => rpc<Wave2Prefs>('set_digest', { p_hour: hour, p_types: types }),
+      async onQueryStarted(_a, { dispatch, queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled
+          dispatch(bottleApi.util.upsertQueryData('getWave2Prefs', undefined, data))
+        } catch {
+          /* settings show the error */
+        }
+      },
+    }),
+    wander: builder.mutation<WanderCabin | null, void>({
+      queryFn: () => rpc<WanderCabin | null>('wander'),
+    }),
+    leavePebble: builder.mutation<boolean, { owner: string; kind: PebbleKind }>({
+      queryFn: ({ owner, kind }) => rpc<boolean>('leave_pebble', { p_owner: owner, p_kind: kind }),
+    }),
+    myPebbles: builder.query<{ kind: PebbleKind; day: string }[], void>({
+      queryFn: () => rpc<{ kind: PebbleKind; day: string }[]>('my_pebbles'),
+      providesTags: ['Pebbles'],
+    }),
+    getPenPal: builder.query<PenPal, void>({
+      queryFn: () => rpc<PenPal>('get_penpal'),
+      providesTags: ['PenPal'],
+    }),
+    setPenPalOptIn: builder.mutation<boolean, boolean>({
+      queryFn: (on) => rpc<boolean>('set_penpal_optin', { p_on: on }),
+      invalidatesTags: ['PenPal'],
+    }),
+    sendPenPalLetter: builder.mutation<PenPal, { body: string; slow: boolean }>({
+      queryFn: ({ body, slow }) => rpc<PenPal>('send_penpal_letter', { p_body: body, p_slow: slow }),
+      async onQueryStarted(_a, { dispatch, queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled
+          dispatch(bottleApi.util.upsertQueryData('getPenPal', undefined, data))
+        } catch {
+          /* the composer shows the error */
+        }
+      },
+    }),
+    markPenPalRead: builder.mutation<void, void>({
+      queryFn: () => rpc<void>('mark_penpal_read'),
+      invalidatesTags: ['PenPal', 'LettersUnread'],
+    }),
+    keepPenPal: builder.mutation<'kept' | 'crew', void>({
+      queryFn: () => rpc<'kept' | 'crew'>('keep_penpal'),
+      invalidatesTags: ['PenPal', 'Crew', 'Deck'],
+    }),
+
     blockBottleSender: builder.mutation<boolean, string>({
       queryFn: (bottle) => rpc<boolean>('block_bottle_sender', { p_bottle_id: bottle }),
     }),
@@ -992,6 +1153,28 @@ export const {
   useWriteDriftwoodMutation,
   useHideDriftwoodMutation,
   useReportDriftwoodMutation,
+  useGetDeckQuery,
+  useCheckInMutation,
+  useSetDeckVisibleMutation,
+  useWaveToMutation,
+  useInviteCrewMutation,
+  useJoinTableMutation,
+  useGetNoticesQuery,
+  usePostNoticeMutation,
+  useTakeNoticeMutation,
+  useDropNoticeMutation,
+  useGetWave2PrefsQuery,
+  useSetInterestsMutation,
+  useSetOpenHouseMutation,
+  useSetDigestMutation,
+  useWanderMutation,
+  useLeavePebbleMutation,
+  useMyPebblesQuery,
+  useGetPenPalQuery,
+  useSetPenPalOptInMutation,
+  useSendPenPalLetterMutation,
+  useMarkPenPalReadMutation,
+  useKeepPenPalMutation,
 } = bottleApi
 
 async function putCabin(

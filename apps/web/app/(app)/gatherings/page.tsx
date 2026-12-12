@@ -9,6 +9,9 @@ import { Tabs } from '@/components/ui/Tabs'
 import Switch from '@/components/ui/Switch'
 import KeeperPlans from '@/components/keeper/KeeperPlans'
 import { clockTime, mmss, useServerClock } from '@/components/gatherings/useServerClock'
+import OnDeck from '@/components/gatherings/OnDeck'
+import Noticeboard from '@/components/gatherings/Noticeboard'
+import type { RoomKind } from '@/store/api/bottleApi'
 import { enablePush, getPushState } from '@/lib/push'
 import {
   useGetGatheringsQuery,
@@ -132,6 +135,14 @@ export default function GatheringsPage() {
           </Link>
         )}
 
+        {data && <OnDeck myRoom={data.current ?? null} />}
+        {data && (
+          <Noticeboard
+            now={now}
+            current={data.current ? { id: data.current, kind: (data.current_kind ?? 'quiet_shift') as RoomKind } : null}
+          />
+        )}
+
         {data && (
           <section className="rounded-3xl glass-tint p-5 space-y-4" aria-labelledby="qs-title">
             <div className="space-y-1">
@@ -231,6 +242,22 @@ export default function GatheringsPage() {
             <Button className="w-full" variant="glass" disabled={busy} onClick={() => go(findTable('sand_drawing'))}>
               Join a drawing table
             </Button>
+          </section>
+        )}
+
+        {data && (
+          <section className="space-y-3" aria-labelledby="meet-title">
+            <h2 id="meet-title" className="font-ui text-xs font-medium text-sand/60">Meet someone new</h2>
+            <div className="grid grid-cols-2 gap-2">
+              <Link href="/cabin/wander" className="press rounded-2xl bg-white/[0.04] p-4 font-ui text-sm text-sand outline-none hover:bg-white/[0.07] focus-visible:ring-2 focus-visible:ring-seafoam/60">
+                Wander the Cabins
+                <span className="mt-1 block text-xs text-sand/50">Look around an open Cabin, leave a pebble</span>
+              </Link>
+              <Link href="/letters/strangers" className="press rounded-2xl bg-white/[0.04] p-4 font-ui text-sm text-sand outline-none hover:bg-white/[0.07] focus-visible:ring-2 focus-visible:ring-seafoam/60">
+                Strangers at Sea
+                <span className="mt-1 block text-xs text-sand/50">A pen pal for two weeks</span>
+              </Link>
+            </div>
           </section>
         )}
 

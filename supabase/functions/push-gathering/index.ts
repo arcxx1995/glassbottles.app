@@ -46,6 +46,11 @@ const ROUTINE: Payload = {
   url: '/routines',
 }
 
+const ACTIVITY: Record<string, string> = {
+  quiet_shift: 'a Quiet Shift', deep_water: 'Deep Water', chain_story: 'a Chain Story',
+  sand_drawing: 'a Sand Drawing', tidy_tide: 'a Tidy Tide',
+}
+
 const UUID = /^[0-9a-f-]{36}$/i
 
 Deno.serve(async (req) => {
@@ -55,14 +60,24 @@ Deno.serve(async (req) => {
   if (req.method !== 'POST') return new Response('Method not allowed', { status: 405 })
   if (!pushConfigured) return json({ pushed: false, reason: 'VAPID not configured' })
 
-  const { kind, room_id, user_ids } = (await req.json().catch(() => ({}))) as {
+  const { kind, room_id, user_ids, alias, activity } = (await req.json().catch(() => ({}))) as {
     kind?: string
     room_id?: string
     user_ids?: string[]
+    alias?: string
+    activity?: string
   }
   if (!Array.isArray(user_ids)) return json({ error: 'user_ids required' }, 400)
   // Anchor Routines (073): the member's own reminder, no room.
-  const make = kind === 'routine' ? () => ROUTINE : kind ? WAKE[kind] : undefined
+  // Crew invites and later notices (075) name the activity; an invite names the
+  // crewmate's alias (crew already know each other's alias).
+  const label = ACTIVITY[activity ?? ''] ?? 'a gathering'
+  const who = typeof alias === 'string' && /^[\p{L}\p{N} '-]{1,40}$/u.test(alias) ? alias : 'A crewmate'
+  const make =
+    kind === 'routine' ? () => ROUTINE
+    : kind === 'crew_now' ? (room: string) => ({ title: `${who} is gathering`, body: `Join them for ${label}?`, url: `/gatherings/${room}` })
+    : kind === 'notice_soon' ? (room: string) => ({ title: 'Your Quiet Shift starts soon', body: 'Your desk is waiting.', url: '/gatherings' })
+    : kind ? WAKE[kind] : undefined
   if (!make || (kind !== 'routine' && (!room_id || !UUID.test(room_id)))) {
     return json({ error: 'kind and room_id required' }, 400)
   }

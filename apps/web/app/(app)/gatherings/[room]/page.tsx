@@ -6,22 +6,29 @@ import { useParams, useRouter } from 'next/navigation'
 import { PageTitle } from '@/components/layout/AppShell'
 import { Button } from '@/components/ui/Button'
 import Desk from '@/components/gatherings/Desk'
-import AvatarBadge from '@/components/cabin/AvatarBadge'
+import KeepInTouch from '@/components/gatherings/KeepInTouch'
+import WaitingTable from '@/components/gatherings/WaitingTable'
+import DeepWaterRoom from '@/components/gatherings/DeepWaterRoom'
 import { mmss, useServerClock } from '@/components/gatherings/useServerClock'
 import { useRoomChannel } from '@/components/gatherings/useRoomChannel'
 import {
   useGetRoomQuery,
-  useKeepInTouchMutation,
   useLeaveRoomMutation,
   useSetShiftGoalMutation,
   useTickShiftGoalMutation,
 } from '@/store/api/bottleApi'
 
-// A Quiet Shift room (068). Before: a countdown and your goal. During: the
-// desks, your lantern, the time left. After: Keep in touch with the people who
-// stayed. Realtime hints refresh it; a slow focused poll backs that up.
+// A gathering room. Quiet Shift (068): before, a countdown and your goal;
+// during, the desks, your lantern, the time left. Tables (070) first wait for
+// company, then run their own activity (Deep Water). After any of them: Keep
+// in touch with the people who stayed. Realtime hints refresh it; a slow
+// focused poll backs that up.
 
-export default function QuietShiftPage() {
+const TITLE: Record<string, string> = {
+  quiet_shift: 'Quiet Shift', deep_water: 'Deep Water', chain_story: 'Chain Story', sand_drawing: 'Sand Drawing',
+}
+
+export default function RoomPage() {
   const { room } = useParams<{ room: string }>()
   const router = useRouter()
   const { data, error, refetch } = useGetRoomQuery(room, {
@@ -32,9 +39,10 @@ export default function QuietShiftPage() {
   useRoomChannel(data ? room : undefined)
   const now = useServerClock(data?.server_now)
 
-  const starts = data ? new Date(data.starts_at).getTime() : 0
-  const ends = data ? new Date(data.ends_at).getTime() : 0
-  const phase: 'before' | 'during' | 'after' = !data ? 'before' : now < starts ? 'before' : now < ends ? 'during' : 'after'
+  const starts = data?.starts_at ? new Date(data.starts_at).getTime() : Infinity
+  const ends = data?.ends_at ? new Date(data.ends_at).getTime() : Infinity
+  const phase: 'waiting' | 'before' | 'during' | 'after' =
+    !data ? 'before' : !data.begun ? (data.closed ? 'after' : 'waiting') : now < starts ? 'before' : now < ends ? 'during' : 'after'
 
   // Re-read the room as it starts and ends (who's here, who can be kept).
   const seen = useRef(phase)
@@ -50,14 +58,14 @@ export default function QuietShiftPage() {
   const [saveGoal, goalState] = useSetShiftGoalMutation()
   const [tick, tickState] = useTickShiftGoalMutation()
   const [leave, leaveState] = useLeaveRoomMutation()
-  const [keep, keepState] = useKeepInTouchMutation()
+  const drift = () => leave(room).then(() => router.push('/gatherings'))
 
   const notMine = ((error as { error?: string } | undefined)?.error ?? '').includes('not_in_room')
 
   if (notMine) {
     return (
       <div className="mt-14 px-5 pt-6 text-center font-ui text-sm text-sand/60">
-        <PageTitle title="Quiet Shift" />
+        <PageTitle title="Gather" />
         <p>This room isn&rsquo;t one you joined.</p>
         <Link href="/gatherings" className="mt-3 inline-block text-seafoam underline-offset-4 hover:underline">Back to Gather</Link>
       </div>
@@ -65,12 +73,11 @@ export default function QuietShiftPage() {
   }
 
   const me = data?.me
-  const others = data?.seats.filter((s) => !s.me) ?? []
-  const keepable = others.filter((s) => s.can_keep || s.kept || s.crew)
+  const isShift = data?.kind === 'quiet_shift'
 
   return (
     <div className="mt-14 flex h-[calc(100%-3.5rem)] flex-col overflow-y-auto px-5 pt-2 pb-28">
-      <PageTitle title="Quiet Shift" line={data ? `${data.length} minutes` : null} />
+      <PageTitle title={data ? TITLE[data.kind] : 'Gather'} line={data ? `${data.length} minutes` : null} />
       <div className="mx-auto w-full max-w-md space-y-6">
         {!data && !error && <div className="h-64 rounded-3xl skeleton" />}
         {error && !notMine && (
@@ -80,7 +87,30 @@ export default function QuietShiftPage() {
           </div>
         )}
 
-        {data && me && (
+        {data && phase === 'waiting' && <WaitingTable room={data} leaving={leaveState.isLoading} onLeave={drift} />}
+        {data && !isShift && data.closed && <WaitingTable room={data} leaving={false} onLeave={drift} />}
+
+        {data && me && !isShift && data.begun && (
+          <>
+            <p className="text-center font-display text-4xl tabular-nums text-sand" role="timer" aria-live="off">
+              {phase === 'during' ? mmss(ends - now) : 'Done'}
+            </p>
+            {data.kind === 'deep_water' && <DeepWaterRoom room={data} live={phase === 'during' && me.here} />}
+            {phase === 'during' && (
+              <Button variant="ghost" className="w-full" disabled={leaveState.isLoading} onClick={drift}>
+                Drift away
+              </Button>
+            )}
+            {phase === 'after' && me.stayed && <KeepInTouch room={room} seats={data.seats} />}
+            {phase === 'after' && (
+              <Link href="/gatherings" className="block text-center font-ui text-sm text-seafoam underline-offset-4 hover:underline">
+                Back to Gather
+              </Link>
+            )}
+          </>
+        )}
+
+        {data && me && isShift && (
           <>
             <p className="text-center font-display text-5xl tabular-nums text-sand" role="timer" aria-live="off">
               {phase === 'before' ? mmss(starts - now) : phase === 'during' ? mmss(ends - now) : 'Done'}
@@ -131,7 +161,7 @@ export default function QuietShiftPage() {
                 variant="ghost"
                 className="w-full"
                 disabled={leaveState.isLoading}
-                onClick={() => leave(room).then(() => router.push('/gatherings'))}
+                onClick={drift}
               >
                 Drift away
               </Button>
@@ -141,31 +171,7 @@ export default function QuietShiftPage() {
               <p className="text-center font-ui text-sm text-sand/60">You drifted away from this one. That&rsquo;s fine.</p>
             )}
 
-            {phase === 'after' && me.stayed && keepable.length > 0 && (
-              <section className="space-y-3" aria-labelledby="keep-title">
-                <h2 id="keep-title" className="font-display text-lg text-sand">Keep in touch?</h2>
-                <p className="font-ui text-sm text-sand/55">
-                  If they tap you too, you become crew. If not, nobody is told.
-                </p>
-                <ul className="space-y-2">
-                  {keepable.map((s) => (
-                    <li key={s.id} className="flex items-center gap-3 rounded-2xl bg-white/[0.04] p-3">
-                      <AvatarBadge avatar={s.avatar} size={44} label={`${s.alias}’s avatar`} />
-                      <span className="min-w-0 flex-1 truncate font-ui text-sm text-sand/85">{s.alias}</span>
-                      {s.crew ? (
-                        <span className="font-ui text-xs text-seafoam">Crew</span>
-                      ) : s.kept ? (
-                        <span className="font-ui text-xs text-sand/50">Waiting quietly</span>
-                      ) : (
-                        <Button size="sm" disabled={keepState.isLoading} onClick={() => keep({ room, member: s.id })}>
-                          Keep in touch
-                        </Button>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
+            {phase === 'after' && me.stayed && <KeepInTouch room={room} seats={data.seats} />}
 
             {phase === 'after' && (
               <Link href="/gatherings" className="block text-center font-ui text-sm text-seafoam underline-offset-4 hover:underline">

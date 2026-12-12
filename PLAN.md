@@ -18,7 +18,7 @@ into §6 Decisions the same session, even before code exists.
 | Test `test.glassbottles.app` | `origin/test` = `94c4086` (v3 C1–C4, released 2026-12-12) | same prod DB | v2 (Keeper, Shelf, currents, Atelier, Moby Dick) + v3 Cabin, Gather/Quiet Shift, crew, letters, battery, Crew + Driftwood walls. Harbour removed |
 | Admin `vvs.glassbottles.app` | `origin/test` | same prod DB | vvs console (065). DNS CNAME resolves (seen 2026-12-12); login page redirects as expected |
 
-- Next free migration number: **070** (055–069 on `test` + prod DB; never reuse a number).
+- Next free migration number: **071** (055–069 on `test` + prod DB; **070** = `feat/v3-play`, unreleased; never reuse a number).
 - Edge functions deployed to prod project: check-message, screen-bottle (v3: + Cabin notes, 2026-12-12),
   notify-receiver, moderation-alert, push-notify (old version on purpose), spark, notify-kayak,
   notify-account, push-gathering (v3, 2026-12-12). `notify-kayak` is dormant: delete on go-ahead.
@@ -33,6 +33,7 @@ into §6 Decisions the same session, even before code exists.
 | `~/Documents/glassbottlesapp` | `feat/check-rate-limit` | `origin/main` is 3 ahead (PR #8). Branch has `5a861ac` consent button full width, `8aad5af` held-draft edit restores Seal & Throw (on test as `16bd1ff`/`0cde9b4`) + docs commit | Rebase onto `origin/main`, PR → main (needs go-ahead) |
 | `~/Documents/glassbottles-v3` | `feat/v3-remove-harbour` | v3 **C1**, local only, off `origin/test` `0cde9b4`: `d120e6d` client drops Harbour/Kayak, `b6afe92` mig 066, + docs commit. Verified on isolated stack gbv3 (593xx): tsc, lint, 143 vitest, 21 SQL tests, 36 Playwright desktop | Go-ahead → push test (client) → `db push` 066 → delete `notify-kayak` |
 | `~/Documents/glassbottles-cabin` | `feat/v3-cabin` | v3 **C2**, rebased on `feat/v3-remove-harbour` docs: `ce41a82` (was `082be39`) Cabin with alias, avatar, pinned note — `/cabin`, `components/cabin`, `lib/avatar`, `lib/cabin`, mig 067 + test, `e2e/cabin.spec.ts`, screen-bottle screens Cabin notes | Release after C1 |
+| `~/Documents/glassbottles-play` | `feat/v3-play` | v3 **C5a**, off `e851c5f`: mig 070 tables (find/open, wait ≤15 min, begin when full or on Begin), Deep Water (200-card deck, turns, answers screened via `room_lines`), `wake_members` shared, `stayed()` needs a real end; lobby card, waiting table, Deep Water room, `KeepInTouch` component; push-gathering + screen-bottle updated. Verified on scratch gbplay (643xx): 25 SQL files, 147 vitest, tsc, lint, full desktop e2e 62 passed, deep-water/gatherings/letters/cabin on 3 devices | **Deck review** (https://claude.ai/artifact/JKdf3BzUdD6j7mC3a1eGpt) → C5b Chain Story → C5c Sand Drawing → release |
 | `~/Documents/glassbottles-letters` | `feat/v3-letters` | v3 **C4**, off `2de5b74`: mig 069 letters (crew-only, ≤1,000 chars, 1/day per crewmate, ≥1 h or slow = their 8 am, no receipts), social battery (Half again at local 6 am), Crew wall (pick ≤8), Driftwood wall (1 line/week), crew Cabin visits, reports → `user_reports`; `/letters`, `/letters/[member]`, `/cabin/[member]`, Cabin tab badge. Verified on scratch stack gbletters (633xx): 24 SQL test files, 147 vitest, tsc, lint, letters/gatherings/cabin specs on 3 devices, full desktop e2e (2 load/race failures fixed and re-run green) | **Released to test 2026-12-12** (screen-bottle redeployed, 069 in prod DB, test = `94c4086`) |
 | `~/Documents/glassbottles-crew` | `feat/v3-quiet-shift` | v3 **C3**, off `ce41a82`: mig 068 gatherings (rooms, Quiet Shift every :00/:30 UTC + start now, private goals + lanterns, drift away, Keep in touch → crew, `activity_runs`, `close-rooms` cron, `room:<id>` Realtime hint), edge fn `push-gathering`, `/gatherings` + `/gatherings/[room]`, crew list on `/cabin`, Gather tab. Verified on scratch stack gbcrew (623xx): 23 SQL test files, 147 vitest, tsc, lint, full desktop e2e + gatherings/cabin on 3 devices | Release after C2: deploy `push-gathering` → `db push` 068 → push client |
 | `~/Documents/glassbottles-harbour` | `fix/currents-polish` | `b7a9914`, local only: current picker under the text box, full-screen picker, theme survives tab/browser switch. Based on `a9bcf5a` | Rebase on `origin/test`, go-ahead, fast-forward test |
@@ -46,6 +47,7 @@ Local `main` is stale (`12ed71f`); always branch from `origin/main`. v3 branches
 
 ## 3. Waiting on the user
 
+- [ ] **Review:** Deep Water deck, 200 cards (https://claude.ai/artifact/JKdf3BzUdD6j7mC3a1eGpt) — numbers to cut or reword.
 - [ ] **Go-ahead:** delete the dormant `notify-kayak` edge function (066 is live; nothing calls it).
 - [ ] **Admin password:** the admin account is Google-only; vvs is password-only. Set one via
       "Forgot password" on the main site (agents never set or handle it).
@@ -137,6 +139,7 @@ Older decisions: see memory files listed in `MEMORY.md` (v2 Keeper, Shelf, no co
 
 Format: `- YYYY-MM-DD · branch · type(scope): subject — why/effect`
 
+- 2026-12-12 · feat/v3-play · feat(gatherings,db,functions): activity tables and Deep Water — C5a: find/open tables, waiting + Begin, 1:1 card turns, screened answers (mig 070; screen-bottle + push-gathering)
 - 2026-12-12 · feat/v3-letters · docs(plan): v3 C4 released to test (94c4086), 069 in prod DB, screen-bottle redeployed; C5 decisions
 - 2026-12-12 · feat/v3-letters · feat(letters,db,functions): crew letters, social battery, Crew wall and Driftwood wall — C4 (mig 069; screen-bottle screens letters + driftwood)
 - 2026-12-12 · feat/v3-quiet-shift · docs(plan): v3 C1–C3 released to test (08d2554), 066–068 in prod DB, screen-bottle + push-gathering deployed

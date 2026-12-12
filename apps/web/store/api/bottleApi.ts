@@ -133,12 +133,16 @@ export interface GatheringRoomSummary {
   here: number
   started_by_member: boolean
 }
+export type TableKind = 'deep_water' | 'chain_story' | 'sand_drawing'
 export interface Gatherings {
   server_now: string
   next_shift: string
   wake_me: boolean
   current: string | null
+  current_kind: 'quiet_shift' | TableKind | null
   rooms: GatheringRoomSummary[]
+  /** Tables waiting for company, by kind (070). */
+  waiting: Partial<Record<TableKind, number>>
 }
 export interface RoomSeat {
   id: string
@@ -150,13 +154,34 @@ export interface RoomSeat {
   kept: boolean
   crew: boolean
 }
+export interface DeepWaterAnswer {
+  mine: boolean
+  pass: boolean
+  body: string | null
+  state: 'pending' | 'ok' | 'held'
+  reason: string | null
+}
+export interface DeepWaterCard {
+  seq: number
+  level: 'shallows' | 'open' | 'deep'
+  body: string
+  mine: boolean
+  answers: DeepWaterAnswer[]
+}
 export interface Room {
   id: string
-  kind: 'quiet_shift'
-  length: 25 | 50
-  starts_at: string
-  ends_at: string
+  kind: 'quiet_shift' | TableKind
+  length: number
+  /** Null while a table waits for company (070). */
+  starts_at: string | null
+  ends_at: string | null
   server_now: string
+  begun: boolean
+  closed: boolean
+  cap: number
+  min: number
+  my_turn_to_draw?: boolean
+  cards?: DeepWaterCard[]
   me: { id: string; goal: string | null; done: boolean; here: boolean; stayed: boolean }
   seats: RoomSeat[]
 }
@@ -652,6 +677,22 @@ export const bottleApi = createApi({
       queryFn: ({ room, member }) => rpc<'kept' | 'crew'>('keep_in_touch', { p_room: room, p_member: member }),
       invalidatesTags: (_r, _e, { room }) => ['Crew', { type: 'Room', id: room }],
     }),
+    findTable: builder.mutation<string, TableKind>({
+      queryFn: (kind) => rpc<string>('find_table', { p_kind: kind }),
+      invalidatesTags: ['Gatherings'],
+    }),
+    beginTable: builder.mutation<void, string>({
+      queryFn: (room) => rpc<void>('begin_table', { p_room: room }),
+      invalidatesTags: (_r, _e, room) => [{ type: 'Room', id: room }],
+    }),
+    drawCard: builder.mutation<void, { room: string; level: DeepWaterCard['level'] }>({
+      queryFn: ({ room, level }) => rpc<void>('draw_card', { p_room: room, p_level: level }),
+      invalidatesTags: (_r, _e, { room }) => [{ type: 'Room', id: room }],
+    }),
+    answerCard: builder.mutation<void, { room: string; body: string | null }>({
+      queryFn: ({ room, body }) => rpc<void>('answer_card', { p_room: room, p_body: body }),
+      invalidatesTags: (_r, _e, { room }) => [{ type: 'Room', id: room }],
+    }),
     getCrew: builder.query<Crew, void>({
       queryFn: () => rpc<Crew>('get_crew'),
       providesTags: ['Crew'],
@@ -783,6 +824,10 @@ export const {
   useKeepInTouchMutation,
   useGetCrewQuery,
   useRemoveCrewMutation,
+  useFindTableMutation,
+  useBeginTableMutation,
+  useDrawCardMutation,
+  useAnswerCardMutation,
   useSetBatteryMutation,
   useGetLettersQuery,
   useGetLetterThreadQuery,

@@ -2,7 +2,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { pushConfigured, pushToUser, type Payload } from '../_shared/push.ts'
 
 // push-gathering — wakes members who asked to be told when someone starts a
-// gathering now (migration 068, start_shift_now). The database picks who and
+// gathering now (migration 068, start_shift_now) or opens a table (070). The database picks who and
 // rate-limits each person; this only sends. The push names no one.
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!
@@ -16,6 +16,21 @@ const WAKE: Record<string, (room: string) => Payload> = {
   quiet_shift: (room) => ({
     title: 'A Quiet Shift is starting',
     body: 'A member is settling in to work. Pull up a desk?',
+    url: `/gatherings/${room}`,
+  }),
+  deep_water: (room) => ({
+    title: 'Someone would like to talk',
+    body: 'A member opened a Deep Water table: 15 quiet minutes, one card at a time.',
+    url: `/gatherings/${room}`,
+  }),
+  chain_story: (room) => ({
+    title: 'A story is waiting for its next line',
+    body: 'A member opened a Chain Story table. One line each, six rounds.',
+    url: `/gatherings/${room}`,
+  }),
+  sand_drawing: (room) => ({
+    title: 'Someone is drawing in the sand',
+    body: 'A member opened a Sand Drawing table. Ten minutes, no words needed.',
     url: `/gatherings/${room}`,
   }),
 }

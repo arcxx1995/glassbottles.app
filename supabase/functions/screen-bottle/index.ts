@@ -3,7 +3,8 @@ import { classify as classifyWith } from '../_shared/classify.ts'
 import { findContact, findCrisis, type Verdict } from './screen.ts'
 
 // screen-bottle — the safety screen (migration 043), for bottles, Kayak notes
-// and comments (063), Cabin notes (067), letters and Driftwood notes (069).
+// and comments (063), Cabin notes (067), letters and Driftwood notes (069) and
+// lines said in rooms (070).
 // A body of {bottle_id} screens a bottle; {table, id} screens any of the
 // others, with the same checks in the same order.
 //
@@ -32,7 +33,7 @@ async function decide(text: string): Promise<Verdict | null> {
   return classifyWith(text, { apiKey: OPENROUTER_API_KEY, model: OPENROUTER_MODEL })
 }
 
-const TEXT_TABLES = new Set(['kayak_notes', 'kayak_comments', 'cabin_notes', 'letters', 'driftwood_notes'])
+const TEXT_TABLES = new Set(['kayak_notes', 'kayak_comments', 'cabin_notes', 'letters', 'driftwood_notes', 'room_lines'])
 
 async function screenText(table: string, id: string): Promise<Response> {
   if (!TEXT_TABLES.has(table)) return json({ error: 'bad table' }, 400)
@@ -53,7 +54,7 @@ async function screenText(table: string, id: string): Promise<Response> {
   const { data: result, error: applyErr } =
     table === 'cabin_notes'
       ? await supabase.rpc('apply_cabin_screen', { p_id: id, p_verdict: verdict.verdict, p_reason: reason })
-      : table === 'letters' || table === 'driftwood_notes'
+      : table === 'letters' || table === 'driftwood_notes' || table === 'room_lines'
         ? await supabase.rpc('apply_text_screen', { p_table: table, p_id: id, p_verdict: verdict.verdict, p_reason: reason })
         : await supabase.rpc('apply_kayak_screen', { p_table: table, p_id: id, p_verdict: verdict.verdict, p_reason: reason })
   if (applyErr) {

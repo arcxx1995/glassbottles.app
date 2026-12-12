@@ -13,6 +13,7 @@ import { enablePush, getPushState } from '@/lib/push'
 import {
   useGetGatheringsQuery,
   useJoinNextShiftMutation,
+  useFindTableMutation,
   useJoinRoomMutation,
   useSetWakeMeMutation,
   useStartShiftNowMutation,
@@ -31,7 +32,7 @@ const LENGTHS = [
 const ERRORS: Record<string, string> = {
   room_full: 'That room just filled up. Try the next one.',
   room_closed: 'That room has already settled in.',
-  rate_limited: 'You started one recently. Take a seat at the next shift instead.',
+  rate_limited: 'You opened one recently. Join one that’s already waiting, or try again later.',
   account_suspended: 'Your account is suspended for breaking our guidelines.',
 }
 function errorText(e: unknown) {
@@ -59,12 +60,14 @@ export default function GatheringsPage() {
   const [joinNext, joinNextState] = useJoinNextShiftMutation()
   const [joinRoom, joinRoomState] = useJoinRoomMutation()
   const [startNow, startNowState] = useStartShiftNowMutation()
+  const [findTable, findState] = useFindTableMutation()
   const [setWake] = useSetWakeMeMutation()
   const [wakeNote, setWakeNote] = useState<string | null>(null)
 
   const locked = !!error && ((error as { error?: string }).error ?? '').includes('members_only')
-  const busy = joinNextState.isLoading || joinRoomState.isLoading || startNowState.isLoading
+  const busy = joinNextState.isLoading || joinRoomState.isLoading || startNowState.isLoading || findState.isLoading
   const actionError = errorText(joinNextState.error ?? joinRoomState.error ?? startNowState.error)
+  const tableError = errorText(findState.error)
   const go = (p: Promise<{ data?: string; error?: unknown }>) =>
     p.then((r) => r.data && router.push(`/gatherings/${r.data}`))
 
@@ -120,7 +123,8 @@ export default function GatheringsPage() {
             href={`/gatherings/${data.current}`}
             className="press block rounded-3xl bg-seafoam/15 p-4 font-ui text-sm text-sand outline-none ring-1 ring-seafoam/40 focus-visible:ring-2"
           >
-            You have a desk in a Quiet Shift. <span className="text-seafoam">Go back to it</span>
+            {data.current_kind === 'deep_water' ? 'You have a seat at a Deep Water table.' : 'You have a desk in a Quiet Shift.'}{' '}
+            <span className="text-seafoam">Go back to it</span>
           </Link>
         )}
 
@@ -143,6 +147,24 @@ export default function GatheringsPage() {
               </Button>
             </div>
             {actionError && <p role="alert" className="font-ui text-sm text-coral">{actionError}</p>}
+          </section>
+        )}
+
+        {data && (
+          <section className="rounded-3xl bg-white/[0.04] p-5 space-y-3" aria-labelledby="dw-title">
+            <div className="space-y-1">
+              <h2 id="dw-title" className="font-display text-xl text-sand">Deep Water</h2>
+              <p className="font-ui text-sm leading-relaxed text-sand/60">
+                One other person, fifteen minutes, one card at a time. Choose how deep to go; answer in a few lines or pass.
+              </p>
+            </div>
+            {!!data.waiting.deep_water && (
+              <p className="font-ui text-sm text-seafoam" aria-live="polite">Someone is waiting for a partner.</p>
+            )}
+            <Button className="w-full" variant="glass" disabled={busy} onClick={() => go(findTable('deep_water'))}>
+              Find a partner
+            </Button>
+            {tableError && <p role="alert" className="font-ui text-sm text-coral">{tableError}</p>}
           </section>
         )}
 
